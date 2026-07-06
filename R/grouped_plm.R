@@ -17,7 +17,7 @@
 #' @param bias_correc logical. If \code{TRUE}, a Split-panel Jackknife bias correction following Dhaene and Jochmans (2015) is applied to the slope parameters. We recommend using the correction when working with dynamic panels. Default is \code{FALSE}.
 #' @param rho a tuning parameter balancing the fitness and penalty terms in the IC. If left unspecified, the heuristic \eqn{\rho = 0.07 \frac{\log(NT)}{\sqrt{NT}}} of Mehrabani (2023, sec. 6) is used. We recommend the default.
 #' @param verbose logical. If \code{TRUE}, helpful warning messages are shown. Default is \code{TRUE}.
-#' @param parallel logical. If \code{TRUE}, certain operations are parallelized across multiple cores. Default is \code{TRUE}.
+#' @param parallel logical. If \code{TRUE}, certain operations are parallelized across multiple cores. The number of workers defaults to all logical cores and can be set via \code{RcppParallel::setThreadOptions()} or the \code{RCPP_PARALLEL_NUM_THREADS} environment variable. Default is \code{TRUE}.
 #' @param ... ellipsis
 #'
 #' @details
@@ -26,7 +26,7 @@
 #' where \eqn{y_{it}} is the scalar dependent variable, \eqn{\gamma_i^0} is an individual fixed effect, \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of (weakly) exogenous explanatory variables, and \eqn{\epsilon_{it}} denotes a zero mean error.
 #' The coefficient vector \eqn{\bold{\beta}_i^0} follows the observed group pattern
 #' \deqn{\bold{\beta}_i^0 = \sum_{k = 1}^K \bold{\alpha}_k^0 \bold{1} \{i \in G_k \},}
-#' with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset} and \eqn{\| \bold{\alpha}_k^0 - \bold{\alpha}_j^0 \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The group structure \eqn{G_1, \dots, G_K} is determined by the argument \code{groups}.
+#' with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\| \bold{\alpha}_k^0 - \bold{\alpha}_j^0 \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The group structure \eqn{G_1, \dots, G_K} is determined by the argument \code{groups}.
 #'
 #' Using \emph{PLS}, the group-specific coefficients of group \eqn{k, \, k = 1, \dots, K}, are obtained by \emph{OLS}
 #' \deqn{\hat{\bold{\alpha}}_k = \left( \sum_{i \in G_k} \sum_{t = 1}^T \tilde{\bold{x}}_{it} \tilde{\bold{x}}_{it}^\prime \right)^{-1} \sum_{i \in G_k} \sum_{t = 1}^T \tilde{\bold{x}}_{it} \tilde{y}_{it},}
@@ -39,7 +39,7 @@
 #' \deqn{
 #' \quad \quad \left[ \sum_{i \in G_k} T^{-1} \sum_{t = 1}^T \bold{z}_{it} \Delta \bold{x}_{it} \right]^\prime \bold{W}_k \left[ \sum_{i \in G_k} T^{-1} \sum_{t = 1}^T \bold{z}_{it} \Delta y_{it} \right],
 #' }
-#' where \eqn{\bold{W}_k} is a \eqn{q \times q} p.d. symmetric weight matrix and \eqn{\Delta} denotes the first difference operator \eqn{\Delta \bold{x}_{it} = \bold{x}_{it} - \bold{x}_{it-1}} (first-difference transformation).
+#' where \eqn{\bold{W}_k} is a \eqn{q \times q} p.d. symmetric weight matrix and \eqn{\Delta} denotes the first-difference operator \eqn{\Delta \bold{x}_{it} = \bold{x}_{it} - \bold{x}_{it-1}} (first-difference transformation).
 #'
 #' @examples
 #' # Simulate a panel with a group structure
@@ -69,6 +69,8 @@
 #' Mehrabani, A. (2023). Estimation and identification of latent group structures in panel data. *Journal of Econometrics*, 235(2), 1464-1482. \doi{10.1016/j.jeconom.2022.12.002}.
 #'
 #' @author Paul Haimerl
+#'
+#' @seealso \code{\link{pagfl}} for jointly estimating the latent group structure and group-specific coefficients, \code{\link{grouped_tv_plm}} for the time-varying extension, and \code{\link{sim_DGP}} for simulating a suitable panel data set.
 #'
 #' @return An object of class \code{gplm} holding
 #' \item{\code{model}}{a \code{data.frame} containing the dependent and explanatory variables as well as cross-sectional and time indices,}

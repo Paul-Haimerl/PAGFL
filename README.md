@@ -41,6 +41,26 @@ from [GitHub](https://github.com/):
 ``` r
 # install.packages("devtools")
 devtools::install_github("Paul-Haimerl/PAGFL")
+#> rlang (1.1.6 -> 1.2.0) [CRAN]
+#> glue  (1.8.0 -> 1.8.1) [CRAN]
+#> cli   (3.6.5 -> 3.6.6) [CRAN]
+#> vctrs (0.6.5 -> 0.7.3) [CRAN]
+#> package 'rlang' successfully unpacked and MD5 sums checked
+#> package 'glue' successfully unpacked and MD5 sums checked
+#> package 'cli' successfully unpacked and MD5 sums checked
+#> package 'vctrs' successfully unpacked and MD5 sums checked
+#> 
+#> The downloaded binary packages are in
+#>  C:\Users\au772358\AppData\Local\Temp\RtmpaWswMy\downloaded_packages
+#> ── R CMD build ─────────────────────────────────────────────────────────────────
+#> * checking for file 'C:\Users\au772358\AppData\Local\Temp\RtmpaWswMy\remotes119185f0b1e65\Paul-Haimerl-PAGFL-b2fd55e/DESCRIPTION' ... OK
+#> * preparing 'PAGFL':
+#> * checking DESCRIPTION meta-information ... OK
+#> * cleaning src
+#> * checking for LF line-endings in source and make files and shell scripts
+#> * checking for empty or unneeded directories
+#> * building 'PAGFL_1.2.0.tar.gz'
+#> 
 library(PAGFL)
 ```
 
@@ -138,8 +158,9 @@ summary(estim)
     algorithm iterations.
 9.  `call`: The function call.
 
-> [!TIP] 
-> `pagfl` objects support a variety of useful generic functions like `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()`.
+> \[!TIP\] `pagfl` objects support a variety of useful generic functions
+> like `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and
+> `coef()`.
 
 ``` r
 estim_fit <- fitted(estim)
@@ -147,8 +168,9 @@ estim_fit <- fitted(estim)
 
 ![](man/figures/README-unnamed-chunk-5-1.png)<!-- -->
 
-> [!IMPORTANT] 
-> Selecting a $\lambda$ value a priori can be tricky. For instance, it seems like `lambda = 20` is too high since the number of groups $K$ is underestimated.
+> \[!IMPORTANT\] Selecting a $\lambda$ value a priori can be tricky. For
+> instance, it seems like `lambda = 20` is too high since the number of
+> groups $K$ is underestimated.
 
 We suggest iterating over a comprehensive range of candidate values to
 trace out the correct model. To specify a suitable grid, create a
@@ -177,7 +199,7 @@ summary(estim_set)
 #> Balanced panel: N = 20, T = 150, obs = 3000
 #> 
 #> Convergence reached:
-#> TRUE (51 iterations)
+#> TRUE (48 iterations)
 #> 
 #> Information criterion:
 #>      IC  lambda 
@@ -262,8 +284,10 @@ summary(estim_endo)
 #> Multiple R-squared: 0.87079, Adjusted R-squared: 0.8701
 ```
 
-> [!TIP] 
-> `pagfl()` lets you select a minimum group size, adjust the efficiency vs. accuracy trade-off of the iterative estimation algorithm, and modify a list of further settings. Visit the documentation `?pagfl()` for more information.
+> \[!TIP\] `pagfl()` lets you select a minimum group size, adjust the
+> efficiency vs. accuracy trade-off of the iterative estimation
+> algorithm, and modify a list of further settings. Visit the
+> documentation `?pagfl()` for more information.
 
 ## FUSE-TIME
 
@@ -339,14 +363,15 @@ summary(tv_estim)
     algorithm iterations.
 9.  `call`: The function call.
 
-> [!TIP] 
-> Again, `fusetime` objects support generic `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()` functions.
+> \[!TIP\] Again, `fusetime` objects support generic `summary()`,
+> `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()`
+> functions.
 
 In empirical settings, unbalanced panel datasets are common;
 nevertheless, time-varying coefficient functions remain identifiable
 (see Haimerl et al. [2025](https://doi.org/10.48550/arXiv.2503.23165),
 Appendix D). The spline functions simply interpolate missing time
-periods and the group structure compensates for missing observations in
+periods, and the group structure compensates for missing observations in
 any individual cross-sectional unit. However, when using unbalanced
 datasets, it is required to provide explicit indicator variables that
 declare the cross-sectional individual and time period each observation
@@ -394,8 +419,11 @@ summary(tv_estim_unbalanced)
 
 ![](man/figures/README-unnamed-chunk-9-1.png)<!-- -->
 
-> [!TIP] 
-> `fuse_time()` lets you specify a lot more optionalities than shown here. For example, it is possible to adjust the polynomial degree and the number of interior knots in the spline basis system, or estimate a panel data model with a mix of time-varying and time-constant coefficients. See `?fuse_time()` for details.
+> \[!TIP\] `fuse_time()` lets you specify a lot more optionalities than
+> shown here. For example, it is possible to adjust the polynomial
+> degree and the number of interior knots in the spline basis system, or
+> estimate a panel data model with a mix of time-varying and
+> time-constant coefficients. See `?fuse_time()` for details.
 
 ## Observing a Group Structure
 

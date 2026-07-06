@@ -70,7 +70,7 @@ The scalar dependent variable \eqn{y_{it}} is generated according to the time-va
 where \eqn{\gamma_i} is an individual fixed effect and \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of explanatory variables.
 The \eqn{p \times 1} coefficient vector \eqn{\bold{\beta}_i (t/T)} follows the group pattern
 \deqn{\bold{\beta}_i \left( \frac{t}{T} \right) = \sum_{k = 1}^K \bold{\alpha}_k \left( \frac{t}{T} \right) \bold{1} \{i \in G_k \},}
-with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}} and \eqn{G_k \cap G_j = \emptyset} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
+with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\sup_{v \in [0,1]} \| \bold{\alpha}_k(v) - \bold{\alpha}_j(v) \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
 
 The predictors are simulated as:
 \deqn{x_{it,j} = 0.2 \gamma_i + e_{it,j}, \quad \gamma_i,e_{it,j} \sim i.i.d. N(0, 1), \quad j = \{1, \dots, p\},}
@@ -90,6 +90,9 @@ sim <- sim_tv_DGP(N = 20, n_periods = 50, p = 1)
 y <- sim$y
 X <- sim$X
 
+}
+\seealso{
+\code{\link{sim_DGP}} for simulating a static panel data set, \code{\link{fuse_time}} for jointly estimating the latent group structure and group-specific time-varying coefficients, and \code{\link{grouped_tv_plm}} for estimation given an observed group structure.
 }
 \author{
 Paul Haimerl

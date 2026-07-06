@@ -11,7 +11,7 @@
 #' \describe{
 #' \item{\code{"iid"}}{for \eqn{iid} errors.}
 #' \item{\code{"AR"}}{for an \eqn{AR(1)} error process with an autoregressive coefficient of 0.5.}
-#' \item{\code{"GARCH"}}{for a \eqn{GARCH(1,1)} error process with a 0.05 constant, a 0.05 ARCH and a 0.9 GARCH coefficient.}
+#' \item{\code{"GARCH"}}{for a \eqn{GARCH(1,1)} error process with a 0.05 constant, a 0.05 ARCH, and a 0.9 GARCH coefficient.}
 #' }
 #' Default is \code{"iid"}.
 #' @param dynamic logical. If \code{TRUE}, the panel includes one stationary autoregressive lag of \eqn{y_{it}} as an explanatory variable (see sec. Details for more information on the \eqn{AR} coefficient). Default is \code{FALSE}.
@@ -25,7 +25,7 @@
 #' \eqn{\gamma_i} represents individual fixed effects and \eqn{\bold{x}_{it}} a \eqn{p \times 1} vector of regressors.
 #' The individual slope coefficient vectors \eqn{\bold{\beta}_i} follow the group structure
 #' \deqn{\bold{\beta}_i = \sum_{k = 1}^K \bold{\alpha}_k \bold{1} \{i \in G_k\},}
-#' with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset} and \eqn{\| \bold{\alpha}_k - \bold{\alpha}_j \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
+#' with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\| \bold{\alpha}_k - \bold{\alpha}_j \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
 #'
 #' If a panel data set with exogenous regressors is generated (set \code{q = NULL}), the explanatory variables are simulated according to
 #' \deqn{x_{it,j} = 0.2 \gamma_i + e_{it,j}, \quad \gamma_i,e_{it,j} \sim i.i.d. N(0, 1), \quad j = 1, \dots, p,}
@@ -54,6 +54,8 @@
 #' Mehrabani, A. (2023). Estimation and identification of latent group structures in panel data. *Journal of Econometrics*, 235(2), 1464-1482. \doi{10.1016/j.jeconom.2022.12.002}.
 #'
 #' @author Paul Haimerl
+#'
+#' @seealso \code{\link{sim_tv_DGP}} for simulating a time-varying panel data set, \code{\link{pagfl}} for jointly estimating the latent group structure and group-specific coefficients, and \code{\link{grouped_plm}} for estimation given an observed group structure.
 #'
 #' @return A list holding
 #' \item{\code{alpha}}{the \eqn{K \times p} matrix of group-specific slope parameters. If \code{dynamic = TRUE}, the first column holds the \eqn{AR} coefficient.}

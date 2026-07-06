@@ -89,7 +89,7 @@ summary(estim)
 > [!TIP]
 > `pagfl` objects support a variety of useful generic functions like `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()`.
 
-```{r, fig.width = 7, fig.height = 5}
+```{r, fig.width = 6, fig.height = 3.5}
 estim_fit <- fitted(estim)
 ```
 
@@ -139,7 +139,7 @@ $$\beta_{i} (t/T) = \sum_{k = 1}^K \alpha_k (t/T) \mathbb{1} \{i \in G_k \}.$$
 
 The time-varying coefficients are estimated using polynomial B-spline functions, yielding a penalized sieve estimator (*PSE*) (see [Haimerl et al., 2025](https://doi.org/10.48550/arXiv.2503.23165), sec. 2).
 
-```{r, fig.width = 9, fig.height = 4}
+```{r, fig.width = 6, fig.height = 3.5}
 # Simulate a time-varying panel with a trend and a group pattern
 N <- 20
 n_periods <- 100
@@ -165,11 +165,11 @@ summary(tv_estim)
 > [!TIP]
 > Again, `fusetime` objects support generic `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()` functions.
 
-In empirical settings, unbalanced panel datasets are common; nevertheless, time-varying coefficient functions remain identifiable (see Haimerl et al. [2025](https://doi.org/10.48550/arXiv.2503.23165), Appendix D). The spline functions simply interpolate missing time periods and the group structure compensates for missing observations in any individual cross-sectional unit. However, when using unbalanced datasets, it is required to provide explicit indicator variables that declare the cross-sectional individual and time period each observation belongs to.
+In empirical settings, unbalanced panel datasets are common; nevertheless, time-varying coefficient functions remain identifiable (see Haimerl et al. [2025](https://doi.org/10.48550/arXiv.2503.23165), Appendix D). The spline functions simply interpolate missing time periods, and the group structure compensates for missing observations in any individual cross-sectional unit. However, when using unbalanced datasets, it is required to provide explicit indicator variables that declare the cross-sectional individual and time period each observation belongs to.
 
 Let's delete 30% of observations, add indicator variables, and run `fuse_time()` again.
 
-```{r, fig.width = 9, fig.height = 4}
+```{r, fig.width = 6, fig.height = 3.5}
 # Draw some observations to be omitted
 delete_index <- as.logical(rbinom(n = N * n_periods, prob = 0.7, size = 1))
 # Construct cross-sectional and time indicator variables
