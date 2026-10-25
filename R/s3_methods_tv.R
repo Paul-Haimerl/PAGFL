@@ -1,13 +1,16 @@
 #' @name fuse_time
-#' @param object of class \code{fusetime}.
+#' @param object An object of class \code{fusetime}.
 #' @method summary fusetime
 #' @export
 summary.fusetime <- function(object, ...) {
   tmp <- object[c("call", "residuals", "coefficients", "groups", "IC", "convergence", "args", "model")]
   k_tv <- ncol(tmp$coefficients$tv) * (tmp$args$d + tmp$args$M + 1)
   k_const <- ifelse(is.null(ncol(tmp$coefficients$const)), 0, ncol(tmp$coefficients$const))
-  k <- k_tv + k_const
+  # The global block is estimated once for the whole panel, so it is charged once
+  k_global <- global_dim(tmp$coefficients, tmp$args$d, tmp$args$M)
+  # The individual block holds one coefficient vector per unit, so it is charged N times
   N <- length(unique(object$args$labs$i))
+  k <- k_tv + k_const + k_global + N * ind_dim(tmp$coefficients, tmp$args$d, tmp$args$M)
   i_index <- as.numeric(factor(object$args$labs$i))
   measures_vec <- fitMeasures(N = N, k = k, y = object$model[[1]], i_index = i_index, method = "PLS", msr = tmp$IC$msr)
   out <- c(tmp, r.df = round(measures_vec[1]), r.squared = measures_vec[2], adj.r.squared = measures_vec[3], r.se = measures_vec[4], msr = tmp$IC$msr)
@@ -16,7 +19,7 @@ summary.fusetime <- function(object, ...) {
 }
 
 #' @name fuse_time
-#' @param x of class \code{fusetime}.
+#' @param x An object of class \code{fusetime}.
 #' @method formula fusetime
 #' @export
 formula.fusetime <- function(x, ...) {
@@ -24,7 +27,7 @@ formula.fusetime <- function(x, ...) {
 }
 
 #' @name fuse_time
-#' @param object of class \code{fusetime}.
+#' @param object An object of class \code{fusetime}.
 #' @method df.residual fusetime
 #' @export
 df.residual.fusetime <- function(object, ...) {
@@ -32,11 +35,24 @@ df.residual.fusetime <- function(object, ...) {
   df_fe <- length(unique(object$args$labs$i))
   p <- max(ncol(object$coefficients$tv), 0)
   p_const <- max(ncol(object$coefficients$const), 0)
-  length(object$args$labs$t) - df_fe - (p * M + p_const) * object$groups$n_groups
+  # The global coefficients are common to all units, so they are subtracted once
+  q_star <- global_dim(object$coefficients, object$args$d, object$args$M)
+  # The individual coefficients are one set per unit, so they are subtracted N times
+  q_ind <- ind_dim(object$coefficients, object$args$d, object$args$M)
+  length(object$args$labs$t) - df_fe - (p * M + p_const) * object$groups$n_groups - q_star - df_fe * q_ind
+}
+
+# Size of the global block, q* = (M + d + 1) * p3 + p4. Zero when no global
+# coefficients were declared, so every caller reduces to its previous behaviour.
+global_dim <- function(coefs, d, M) {
+  q <- 0
+  if (!is.null(coefs$tv_global)) q <- q + ncol(coefs$tv_global) * (M + d + 1)
+  if (!is.null(coefs$const_global)) q <- q + ncol(coefs$const_global)
+  q
 }
 
 #' @name fuse_time
-#' @param x of class \code{fusetime}.
+#' @param x An object of class \code{fusetime}.
 #' @method print fusetime
 #' @export
 print.fusetime <- function(x, ...) {
@@ -81,6 +97,18 @@ print.summary.fusetime <- function(x, ...) {
   if (!is.null(x$coefficients$const)) {
     cat("\nConstant coefficients:\n ")
     print(round(x$coefficients$const, 5))
+  }
+  if (!is.null(x$coefficients$const_global)) {
+    cat("\nGlobal constant coefficients:\n ")
+    print(round(x$coefficients$const_global, 5))
+  }
+  # A pointer, not the block: tv_ind is T x q x N and const_ind is N x q, so printing
+  # either would scale with the number of cross-sectional units
+  q_ind <- ind_dim(x$coefficients, x$args$d, x$args$M)
+  if (q_ind > 0) {
+    n_i <- length(unique(x$args$labs$i))
+    cat("\nIndividual coefficients:", n_i, "x", q_ind, "\n")
+    cat("(see $coefficients$tv_ind / $coefficients$const_ind)\n")
   }
   cat("\nResidual standard error:", round(x$r.se, 5), "on", x$r.df, "degrees of freedom\n")
   cat("Mean squared error:", round(x$IC$msr, 5))
@@ -133,8 +161,87 @@ gen_coef_plot_fusetime <- function(coef_df, legend_position) {
 }
 
 
+
+# Size of the individual block PER UNIT, (M + d + 1) * p5 + p6. Zero when no individual
+# coefficients were declared, so every caller reduces to its previous behaviour. Charged N
+# times wherever the global block is charged once: there is one psi_i per unit
+ind_dim <- function(coefs, d, M) {
+  q <- 0
+  if (!is.null(coefs$tv_ind)) q <- q + dim(coefs$tv_ind)[2] * (M + d + 1)
+  if (!is.null(coefs$const_ind)) q <- q + ncol(coefs$const_ind)
+  q
+}
+
+# Append the individual coefficients to a per-individual coefficient array. Unlike the
+# global block there is nothing to broadcast across units: unit i gets its own slice, and
+# only const_ind broadcasts across time. Joined BY NAME along the third dimension -- a
+# positional mismatch would attach unit j's curve to unit i silently
+bind_ind <- function(out, coefs) {
+  tvi <- coefs$tv_ind
+  ci <- coefs$const_ind
+  if (is.null(tvi) && is.null(ci)) return(out)
+  n_t <- dim(out)[1]
+  units <- dimnames(out)[[3]]
+  add <- NULL
+  nms <- NULL
+  if (!is.null(tvi)) {
+    idx <- match(units, dimnames(tvi)[[3]])
+    if (anyNA(idx)) stop("Internal error: `tv_ind` cannot be matched to the cross-sectional units\n")
+    add <- tvi[, , idx, drop = FALSE]
+    nms <- dimnames(tvi)[[2]]
+  }
+  if (!is.null(ci)) {
+    idx <- match(units, rownames(ci))
+    if (anyNA(idx)) stop("Internal error: `const_ind` cannot be matched to the cross-sectional units\n")
+    cm <- ci[idx, , drop = FALSE]
+    const_block <- array(rep(c(t(cm)), each = n_t), dim = c(n_t, ncol(ci), length(units)))
+    if (is.null(add)) {
+      add <- const_block
+    } else {
+      tmp <- array(NA_real_, dim = c(n_t, dim(add)[2] + ncol(ci), length(units)))
+      tmp[, seq_len(dim(add)[2]), ] <- add
+      tmp[, dim(add)[2] + seq_len(ncol(ci)), ] <- const_block
+      add <- tmp
+    }
+    nms <- c(nms, colnames(ci))
+  }
+  res <- array(NA_real_, dim = dim(out) + c(0, dim(add)[2], 0))
+  res[, seq_len(dim(out)[2]), ] <- out
+  res[, dim(out)[2] + seq_len(dim(add)[2]), ] <- add
+  dimnames(res) <- list(dimnames(out)[[1]], c(dimnames(out)[[2]], nms), dimnames(out)[[3]])
+  res
+}
+
+# Append the global coefficients to a per-individual coefficient array. They are common
+# to every unit, so tv_global repeats across individuals, and const_global repeats across
+# time as well -- the same broadcast the grouped constant coefficients already use.
+bind_global <- function(out, coefs) {
+  tvg <- coefs$tv_global
+  cg <- coefs$const_global
+  if (is.null(tvg) && is.null(cg)) return(out)
+  n_t <- dim(out)[1]
+  n_i <- dim(out)[3]
+  add <- NULL
+  nms <- NULL
+  if (!is.null(tvg)) {
+    add <- tvg
+    nms <- colnames(tvg)
+  }
+  if (!is.null(cg)) {
+    const_block <- matrix(rep(c(cg), each = n_t), nrow = n_t)
+    add <- if (is.null(add)) const_block else cbind(add, const_block)
+    nms <- c(nms, colnames(cg))
+  }
+  arr <- array(rep(c(add), times = n_i), dim = c(n_t, ncol(add), n_i))
+  res <- array(NA_real_, dim = dim(out) + c(0, ncol(add), 0))
+  res[, seq_len(dim(out)[2]), ] <- out
+  res[, dim(out)[2] + seq_len(ncol(add)), ] <- arr
+  dimnames(res) <- list(dimnames(out)[[1]], c(dimnames(out)[[2]], nms), dimnames(out)[[3]])
+  res
+}
+
 #' @name fuse_time
-#' @param object of class \code{fusetime}.
+#' @param object An object of class \code{fusetime}.
 #' @method coef fusetime
 #' @export
 coef.fusetime <- function(object, ...) {
@@ -152,12 +259,17 @@ coef.fusetime <- function(object, ...) {
     if (is.matrix(out)) out <- array(c(out), dim = c(nrow(out), 1, ncol(out)))
     dimnames(out) <- list(dimnames(tv)[[1]], dimnames(tv)[[2]], names(object$groups$groups))
   }
+  # Global coefficients are identical for every unit, so they broadcast across the
+  # third dimension the same way a time-constant coefficient broadcasts across time
+  out <- bind_global(out, object$coefficients)
+  # Individual coefficients are specific to each unit, so they slot into their own slice
+  out <- bind_ind(out, object$coefficients)
   return(out)
 }
 
 
 #' @name fuse_time
-#' @param object of class \code{fusetime}.
+#' @param object An object of class \code{fusetime}.
 #' @method residuals fusetime
 #' @export
 residuals.fusetime <- function(object, ...) {
@@ -175,7 +287,7 @@ residuals.fusetime <- function(object, ...) {
 
 
 #' @name fuse_time
-#' @param object of class \code{fusetime}.
+#' @param object An object of class \code{fusetime}.
 #' @method fitted fusetime
 #' @export
 fitted.fusetime <- function(object, ...) {

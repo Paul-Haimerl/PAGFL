@@ -13,12 +13,12 @@ buildDiagX_block_dense <- function(X, N, i_index, groups) {
     .Call(`_PAGFL_buildDiagX_block_dense`, X, N, i_index, groups)
 }
 
-pagfl_routine <- function(y, X, method, Z, i_index, t_index, N, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose) {
-    .Call(`_PAGFL_pagfl_routine`, y, X, method, Z, i_index, t_index, N, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose)
+pagfl_routine <- function(y, X, X_global, X_ind, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, compact = FALSE) {
+    .Call(`_PAGFL_pagfl_routine`, y, X, X_global, X_ind, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, compact)
 }
 
-fuse_time_routine <- function(y, X, X_const, d, M, i_index, t_index, N, p_const, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose) {
-    .Call(`_PAGFL_fuse_time_routine`, y, X, X_const, d, M, i_index, t_index, N, p_const, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose)
+fuse_time_routine <- function(y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind, compact = FALSE) {
+    .Call(`_PAGFL_fuse_time_routine`, y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind, compact)
 }
 
 getTVAlpha <- function(xi, K_hat, p, n_periods, B) {
@@ -37,11 +37,11 @@ getFE <- function(y, i_index, N, method) {
     .Call(`_PAGFL_getFE`, y, i_index, N, method)
 }
 
-tv_pagfl_oracle_routine <- function(y, X, X_const, d, groups, M, i_index, t_index, N, p_const, rho, parallel) {
-    .Call(`_PAGFL_tv_pagfl_oracle_routine`, y, X, X_const, d, groups, M, i_index, t_index, N, p_const, rho, parallel)
+tv_pagfl_oracle_routine <- function(y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, groups, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind) {
+    .Call(`_PAGFL_tv_pagfl_oracle_routine`, y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, groups, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind)
 }
 
-pagfl_oracle_routine <- function(y, X, groups, method, Z, i_index, t_index, N, bias_correc, rho, parallel) {
-    .Call(`_PAGFL_pagfl_oracle_routine`, y, X, groups, method, Z, i_index, t_index, N, bias_correc, rho, parallel)
+pagfl_oracle_routine <- function(y, X, X_global, X_ind, groups, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, rho, parallel, verbose) {
+    .Call(`_PAGFL_pagfl_oracle_routine`, y, X, X_global, X_ind, groups, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, rho, parallel, verbose)
 }
 

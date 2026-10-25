@@ -21,6 +21,8 @@ pagfl(
   method = "PLS",
   Z = NULL,
   min_group_frac = 0.05,
+  global_coef = NULL,
+  ind_coef = NULL,
   bias_correc = FALSE,
   kappa = 2,
   max_iter = 10000,
@@ -48,95 +50,111 @@ pagfl(
 \method{fitted}{pagfl}(object, ...)
 }
 \arguments{
-\item{formula}{a formula object describing the model to be estimated.}
+\item{formula}{A formula specifying the model to estimate.}
 
-\item{data}{a \code{data.frame} or \code{matrix} holding a panel data set. If no \code{index} variables are provided, the panel must be balanced and ordered in the long format \eqn{\bold{Y}=(Y_1^\prime, \dots, Y_N^\prime)^\prime}, \eqn{Y_i = (Y_{i1}, \dots, Y_{iT})^\prime} with \eqn{Y_{it} = (y_{it}, \bold{x}_{it}^\prime)^\prime}. Conversely, if \code{data} is not ordered or not balanced, \code{data} must include two index variables that declare the cross-sectional unit \eqn{i} and the time period \eqn{t} of each observation.}
+\item{data}{A \code{data.frame} or \code{matrix} containing panel data. Without \code{index}, the panel must be balanced and ordered in long format \eqn{\bold{Y}=(Y_1^\prime, \dots, Y_N^\prime)^\prime}, \eqn{Y_i = (Y_{i1}, \dots, Y_{iT})^\prime} with \eqn{Y_{it} = (y_{it}, \bold{x}_{it}^\prime)^\prime}. Otherwise, \code{data} must contain variables identifying the cross-sectional unit \eqn{i} and time period \eqn{t} of each observation.}
 
-\item{index}{a character vector holding two strings. The first string denotes the name of the index variable identifying the cross-sectional unit \eqn{i} and the second string represents the name of the variable declaring the time period \eqn{t}. The data is automatically sorted according to the variables in \code{index}, which may produce errors when the time index is a character variable. In case of a balanced panel data set that is ordered in the long format, \code{index} can be left empty if the number of time periods \code{n_periods} is supplied.}
+\item{index}{A character vector naming the cross-sectional unit \eqn{i} and time period \eqn{t} variables, in that order. Data are sorted by these variables; a character time index may cause errors. For a balanced panel already ordered in long format, \code{index} may be omitted if \code{n_periods} is supplied.}
 
-\item{n_periods}{the number of observed time periods \eqn{T}. If an \code{index} character vector is passed, this argument can be left empty. Default is \code{NULL}.}
+\item{n_periods}{The number of observed time periods \eqn{T}. May be omitted when \code{index} is supplied. Default is \code{NULL}.}
 
-\item{lambda}{the tuning parameter determining the strength of the penalty term. Either a single \eqn{\lambda} or a vector of candidate values can be passed. If a vector is supplied, a BIC-type IC automatically selects the best-fitting \eqn{\lambda} value.}
+\item{lambda}{The tuning parameter determining the strength of the penalty term. Either a single \eqn{\lambda} or a vector of candidate values can be passed. If a vector is supplied, a BIC-type IC automatically selects the best-fitting \eqn{\lambda} value.}
 
-\item{method}{the estimation method. Options are
+\item{method}{The estimation method. Options are
 \describe{
-\item{\code{"PLS"}}{for using the penalized least squares (\emph{PLS}) algorithm. We recommend \emph{PLS} in case of (weakly) exogenous regressors (Mehrabani, 2023, sec. 2.2).}
-\item{\code{"PGMM"}}{for using the penalized Generalized Method of Moments (\emph{PGMM}). \emph{PGMM} is required when instrumenting endogenous regressors, in which case a matrix \eqn{\bold{Z}} containing the necessary exogenous instruments must be supplied (Mehrabani, 2023, sec. 2.3).}
+\item{\code{"PLS"}}{Penalised least squares (\emph{PLS}), recommended for (weakly) exogenous regressors (Mehrabani, 2023, sec. 2.2).}
+\item{\code{"PGMM"}}{Penalised generalised method of moments (\emph{PGMM}), used with endogenous regressors. A matrix \eqn{\bold{Z}} of exogenous instruments must be supplied (Mehrabani, 2023, sec. 2.3).}
 } Default is \code{"PLS"}.}
 
-\item{Z}{a \eqn{NT \times q} \code{matrix} or \code{data.frame} of exogenous instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(z_1^\prime, \dots, z_N^\prime)^\prime}, \eqn{z_i = (z_{i1}, \dots, z_{iT})^\prime} and \eqn{z_{it}} is a \eqn{q \times 1} vector. \code{Z} is only required when \code{method = "PGMM"} is selected. When using \code{"PLS"}, the argument can be left empty or it is disregarded. Default is \code{NULL}.}
+\item{Z}{A \eqn{NT \times q} \code{matrix} or \code{data.frame} of exogenous instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(z_1^\prime, \dots, z_N^\prime)^\prime}, \eqn{z_i = (z_{i1}, \dots, z_{iT})^\prime} and \eqn{z_{it}} is a \eqn{q \times 1} vector. \code{Z} is only required when \code{method = "PGMM"} is selected. When using \code{"PLS"}, the argument can be left empty or it is disregarded. Default is \code{NULL}.}
 
-\item{min_group_frac}{the minimum group cardinality as a fraction of the total number of individuals \eqn{N}. In case a group falls short of this threshold, each of its members is allocated to one of the remaining groups according to the \emph{MSE}. Default is 0.05.}
+\item{min_group_frac}{The minimum group size as a fraction of \eqn{N}. If a group falls below this threshold, its members are assigned to the remaining groups according to the \emph{MSE}. Default is 0.05.}
 
-\item{bias_correc}{logical. If \code{TRUE}, a Split-panel Jackknife bias correction following Dhaene and Jochmans (2015) is applied to the slope parameters. We recommend using the correction when working with dynamic panels. Default is \code{FALSE}.}
+\item{global_coef}{A character vector containing the variable names of explanatory variables whose coefficient is common to all cross-sectional units instead of group-specific (see Details). Requires \code{method = "PLS"}. Default is \code{NULL}.}
 
-\item{kappa}{a non-negative weight used to obtain the adaptive penalty weights. Default is 2.}
+\item{ind_coef}{A character vector containing the variable names of explanatory variables whose coefficient is specific to each cross-sectional unit instead of group-specific (see Details). Requires \code{method = "PLS"}. Default is \code{NULL}.}
 
-\item{max_iter}{the maximum number of iterations for the \emph{ADMM} estimation algorithm. Default is \eqn{1*10^4}.}
+\item{bias_correc}{Logical. If \code{TRUE}, applies the split-panel jackknife bias correction of Dhaene and Jochmans (2015) to the slope parameters. Recommended for dynamic panels. When \code{global_coef} is supplied, group-specific and global coefficients are corrected jointly. The correction is skipped with a warning if the global coefficients are not identified on one half of the panel. Default is \code{FALSE}.}
 
-\item{tol_convergence}{the tolerance limit for the stopping criterion of the iterative \emph{ADMM} estimation algorithm. Default is \eqn{1*10^{-8}}.}
+\item{kappa}{A non-negative weight used to obtain the adaptive penalty weights. Default is 2.}
 
-\item{tol_group}{the tolerance limit for within-group differences. Two individuals \eqn{i}, \eqn{j} are assigned to the same group if the Frobenius norm of their coefficient vector difference is below this threshold. Default is \eqn{1*10^{-3}}.}
+\item{max_iter}{The maximum number of iterations for the \emph{ADMM} estimation algorithm. Default is \eqn{1*10^4}.}
 
-\item{rho}{the tuning parameter balancing the fitness and penalty terms in the IC that determines the penalty parameter \eqn{\lambda}. If left unspecified, the heuristic \eqn{\rho = 0.07 \frac{\log(NT)}{\sqrt{NT}}} of Mehrabani (2023, sec. 6) is used. We recommend the default.}
+\item{tol_convergence}{The tolerance limit for the stopping criterion of the iterative \emph{ADMM} estimation algorithm. Default is \eqn{1*10^{-8}}.}
 
-\item{varrho}{the non-negative Lagrangian \emph{ADMM} penalty parameter. For \emph{PLS}, the \eqn{\varrho} value is trivial. However, for \emph{PGMM}, small values lead to slow convergence. If left unspecified, the default heuristic \eqn{\varrho = \max(\frac{\sqrt{5NTp}}{\log(NTp)}-7, 1)} is used.}
+\item{tol_group}{The tolerance limit for within-group differences. Two individuals \eqn{i}, \eqn{j} are assigned to the same group if the Frobenius norm of their coefficient vector difference is below this threshold. Default is \eqn{1*10^{-3}}.}
 
-\item{verbose}{logical. If \code{TRUE}, helpful warning messages are shown. Default is \code{TRUE}.}
+\item{rho}{The tuning parameter balancing the fitness and penalty terms in the IC that determines the penalty parameter \eqn{\lambda}. If left unspecified, the heuristic \eqn{\rho = 0.07 \frac{\log(NT)}{\sqrt{NT}}} of Mehrabani (2023, sec. 6) is used. We recommend the default.}
 
-\item{parallel}{logical. If \code{TRUE}, computation is parallelized across multiple cores. When \code{lambda} is a grid with more than two values, the search over \eqn{\lambda} is dispatched in parallel, with each penalty fit independently from a cold start; otherwise certain inner per-iteration operations of the \emph{ADMM} algorithm are parallelized via \emph{OpenMP}. Results are numerically identical to the sequential path. The number of workers defaults to all logical cores and can be set via \code{RcppParallel::setThreadOptions()} or the \code{RCPP_PARALLEL_NUM_THREADS} environment variable. Default is \code{TRUE}.}
+\item{varrho}{The non-negative Lagrangian \emph{ADMM} penalty parameter. For \emph{PLS}, the \eqn{\varrho} value is trivial. However, for \emph{PGMM}, small values lead to slow convergence. If left unspecified, the default heuristic \eqn{\varrho = \max(\frac{\sqrt{5NTp}}{\log(NTp)}-7, 1)} is used, where \eqn{p} counts only the regressors that keep a group-specific coefficient, since the \emph{ADMM} operates on those alone. Declaring a variable in \code{global_coef} therefore changes the default.}
 
-\item{...}{ellipsis}
+\item{verbose}{Logical. If \code{TRUE}, messages are shown. Default is \code{TRUE}.}
 
-\item{x}{of class \code{pagfl}.}
+\item{parallel}{Logical. If \code{TRUE}, computation is parallelised across multiple cores. When \code{lambda} is a grid with more than two values, the search over \eqn{\lambda} is dispatched in parallel, with each penalty value fitted independently from a cold start; otherwise certain inner per-iteration operations of the \emph{ADMM} algorithm are parallelised via \emph{RcppParallel}. Results are numerically identical to the sequential path. The number of workers defaults to all logical cores and can be set via \code{RcppParallel::setThreadOptions()} or the \code{RCPP_PARALLEL_NUM_THREADS} environment variable. Default is \code{TRUE}.}
 
-\item{object}{of class \code{pagfl}.}
+\item{...}{Additional arguments.}
+
+\item{x}{An object of class \code{pagfl}.}
+
+\item{object}{An object of class \code{pagfl}.}
 }
 \value{
 An object of class \code{pagfl} holding
 \item{\code{model}}{a \code{data.frame} containing the dependent and explanatory variables as well as cross-sectional and time indices,}
 \item{\code{coefficients}}{a \eqn{\hat{K} \times p} matrix of the post-Lasso group-specific parameter estimates,}
+\item{\code{coefficients_global}}{a \eqn{1 \times q} matrix of the coefficients common to all cross-sectional units, for the \eqn{q} regressors named in \code{global_coef}. Only present if \code{global_coef} is supplied,}
+\item{\code{coefficients_ind}}{an \eqn{N \times q} matrix of the coefficients specific to each cross-sectional unit, for the \eqn{q} regressors named in \code{ind_coef}. Only present if \code{ind_coef} is supplied,}
 \item{\code{groups}}{a \code{list} containing (i) the total number of groups \eqn{\hat{K}} and (ii) a vector of estimated group memberships \eqn{(\hat{g}_1, \dots, \hat{g}_N)}, where \eqn{\hat{g}_i = k} if \eqn{i} is assigned to group \eqn{k},}
 \item{\code{residuals}}{a vector of residuals of the demeaned model,}
 \item{\code{fitted}}{a vector of fitted values of the demeaned model,}
 \item{\code{args}}{a \code{list} of additional arguments,}
-\item{\code{IC}}{a \code{list} containing (i) the value of the IC, (ii) the employed tuning parameter \eqn{\lambda}, and (iii) the \emph{MSE},}
+\item{\code{IC}}{a \code{list} containing (i) the value of the IC, (ii) the employed tuning parameter \eqn{\lambda}, (iii) the \emph{MSE}, and (iv) \code{lambda_grid}, a matrix reporting \eqn{\lambda}, the IC, the \emph{MSE}, and the implied number of groups for each candidate \eqn{\lambda}, with the selected \eqn{\lambda} marked by an asterisk,}
 \item{\code{convergence}}{a \code{list} containing (i) a logical variable indicating if convergence was achieved and (ii) the number of executed \emph{ADMM} algorithm iterations,}
 \item{\code{call}}{the function call.}
 
 A \code{pagfl} object has \code{print}, \code{summary}, \code{fitted}, \code{residuals}, \code{formula}, \code{df.residual}, and \code{coef} S3 methods.
 }
 \description{
-Estimate a panel data model subject to a latent group structure using the pairwise adaptive group fused Lasso (\emph{PAGFL}) by Mehrabani (2023). The \emph{PAGFL} jointly identifies the group structure and group-specific slope parameters.
+Estimate a panel data model with a latent group structure using the pairwise adaptive group fused Lasso (\emph{PAGFL}) of Mehrabani (2023). \emph{PAGFL} jointly identifies the group structure and group-specific slope parameters.
 The function supports both static and dynamic panels, with or without endogenous regressors.
 }
 \details{
 Consider the panel data model
 \deqn{y_{it} = \gamma_i^0 + \bold{\beta}^{0 \prime}_{i} \bold{x}_{it} + \epsilon_{it}, \quad i = 1, \dots, N, \; t = 1, \dots, T,}
-where \eqn{y_{it}} is the scalar dependent variable, \eqn{\gamma_i^0} is an individual fixed effect, \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of weakly exogenous explanatory variables, and \eqn{\epsilon_{it}} is a zero mean error.
+where \eqn{y_{it}} is the scalar dependent variable, \eqn{\gamma_i^0} is an individual fixed effect, \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of weakly exogenous explanatory variables, and \eqn{\epsilon_{it}} is a zero-mean error.
 The coefficient vector \eqn{\bold{\beta}_i^0} follows the latent group pattern
 \deqn{\bold{\beta}_i^0 = \sum_{k = 1}^K \bold{\alpha}_k^0 \bold{1} \{i \in G_k^0 \},}
 with \eqn{\cup_{k = 1}^K G_k^0 = \{1, \dots, N\}}, \eqn{G_k^0 \cap G_j^0 = \emptyset}, and \eqn{\| \bold{\alpha}_k^0 - \bold{\alpha}_j^0 \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}.
 
-The \emph{PLS} method jointly estimates the latent group structure and group-specific coefficients by minimizing the criterion
+The \emph{PLS} method jointly estimates the latent group structure and group-specific coefficients by minimising the criterion
 \deqn{Q_{NT} (\bold{\beta}, \lambda) = \frac{1}{T} \sum^N_{i=1} \sum^{T}_{t=1}(\tilde{y}_{it} - \bold{\beta}^\prime_i \tilde{\bold{x}}_{it})^2 + \frac{\lambda}{N} \sum_{i = 1}^{N - 1} \sum_{j=i+1}^N \dot{\omega}_{ij} \| \bold{\beta}_i - \bold{\beta}_j \|}
-with respect to \eqn{\bold{\beta} = (\bold{\beta}_1^\prime, \dots, \bold{\beta}_N^\prime)^\prime}. \eqn{\tilde{a}_{it} = a_{it} - T^{-1} \sum_{t = 1}^T a_{it}}, \eqn{a = \{y, \bold{x}\}} to concentrate out the individual fixed effects \eqn{\gamma_i^0} (within-transformation). \eqn{\lambda} is the penalty tuning parameter and \eqn{\dot{\omega}_{ij}} reflects adaptive penalty weights (see Mehrabani, 2023, eq. 2.6). \eqn{\| \cdot \|} denotes the Frobenius norm.
+with respect to \eqn{\bold{\beta} = (\bold{\beta}_1^\prime, \dots, \bold{\beta}_N^\prime)^\prime}. The within transformation \eqn{\tilde{a}_{it} = a_{it} - T^{-1} \sum_{t = 1}^T a_{it}}, \eqn{a = \{y, \bold{x}\}}, removes the individual fixed effects \eqn{\gamma_i^0}. \eqn{\lambda} is the penalty tuning parameter, and \eqn{\dot{\omega}_{ij}} denotes adaptive penalty weights (Mehrabani, 2023, eq. 2.6). \eqn{\| \cdot \|} denotes the Frobenius norm.
 The adaptive weights \eqn{\dot{w}_{ij}} are obtained by a preliminary individual least squares estimation.
-The criterion function is minimized via an iterative alternating direction method of multipliers (\emph{ADMM}) algorithm (see Mehrabani, 2023, sec. 5.1).
+The criterion is minimised using an alternating direction method of multipliers (\emph{ADMM}) algorithm (Mehrabani, 2023, sec. 5.1).
 
-\emph{PGMM} employs a set of instruments \code{Z} to control for endogenous regressors. Using \emph{PGMM}, \eqn{\bold{\beta}} is estimated by minimizing
+\emph{PGMM} uses instruments \code{Z} for endogenous regressors. Under \emph{PGMM}, \eqn{\bold{\beta}} is estimated by minimising
 \deqn{
-Q_{NT}(\bold{\beta}, \lambda) = \sum^N_{i = 1} \left[ \frac{1}{N} \sum_{t=1}^T \bold{z}_{it} (\Delta y_{it} - \bold{\beta}^\prime_i \Delta \bold{x}_{it}) \right]^\prime \bold{W}_i \left[\frac{1}{T} \sum_{t=1}^T \bold{z}_{it}(\Delta y_{it} - \bold{\beta}^\prime_i \Delta \bold{x}_{it}) \right]
+Q_{NT}(\bold{\beta}, \lambda) = \sum^N_{i = 1} \left[ \frac{1}{T} \sum_{t=1}^T \bold{z}_{it} (\Delta y_{it} - \bold{\beta}^\prime_i \Delta \bold{x}_{it}) \right]^\prime \bold{W}_i \left[\frac{1}{T} \sum_{t=1}^T \bold{z}_{it}(\Delta y_{it} - \bold{\beta}^\prime_i \Delta \bold{x}_{it}) \right]
 }
 \deqn{
 \quad + \frac{\lambda}{N} \sum_{i = 1}^{N - 1} \sum_{j=i+1}^N \ddot{\omega}_{ij} \| \bold{\beta}_i - \bold{\beta}_j \|.
 }
 \eqn{\ddot{\omega}_{ij}} are obtained by an initial \emph{GMM} estimation. \eqn{\Delta} gives the first-difference operator \eqn{\Delta y_{it} = y_{it} - y_{i t-1}}. \eqn{\bold{W}_i} represents a data-driven \eqn{q \times q} weight matrix. We refer to Mehrabani (2023, eq. 2.10) for more details.
-Again, the criterion function is minimized using an efficient \emph{ADMM} algorithm (Mehrabani, 2023, sec. 5.2).
+The criterion is minimised using an \emph{ADMM} algorithm (Mehrabani, 2023, sec. 5.2).
 
 Two individuals are assigned to the same group if \eqn{\| \hat{\bold{\beta}}_i - \hat{\bold{\beta}}_j \| \leq \epsilon_{\text{tol}}} (and hence \eqn{\hat{\bold{\alpha}}_k = \hat{\bold{\beta}}_i = \hat{\bold{\beta}}_j} for some \eqn{k = 1, \dots, \hat{K}}), where \eqn{\epsilon_{\text{tol}}} is determined by \code{tol_group}. Subsequently, the estimated number of groups \eqn{\hat{K}} and group structure follow by examining the number of distinct elements in \eqn{\hat{\bold{\beta}}}. Given an estimated group structure, it is straightforward to obtain post-Lasso estimates using group-wise least squares or \emph{GMM} (see \code{\link{grouped_plm}}).
 
-We recommend identifying a suitable \eqn{\lambda} parameter by passing a logarithmically spaced grid of candidate values with a lower limit close to 0 and an upper limit that leads to a fully homogeneous panel. A BIC-type information criterion then selects the best-fitting \eqn{\lambda} value.
+Variables named in \code{ind_coef} obtain a coefficient \eqn{\bold{\psi}_i^0} that is specific to each cross-sectional unit, so that
+\deqn{y_{it} = \gamma_i^0 + \bold{\beta}^{0 \prime}_{i} \bold{x}_{it} + \bold{\psi}^{0 \prime}_{i} \bold{r}_{it} + \epsilon_{it},}
+where \eqn{\bold{r}_{it}} collects the individual regressors. The individual block carries no fusion penalty and is concentrated out of the criterion. The block is block-diagonal across units, so it is concentrated out first; \code{global_coef} may be supplied alongside it. At least one regressor must retain a group-specific coefficient.
+
+Each \eqn{\bold{\psi}_i^0} is identified from unit \eqn{i}'s observations, so unit \eqn{i} needs more than \eqn{p + q} observed periods, and consistency requires \eqn{T \to \infty}. The individual block adds \eqn{N q} incidental parameters; the classification results in the references are derived without such a block. A regressor that is time-invariant within a unit is collinear with that unit's fixed effect and results in an error.
+
+Variables named in \code{global_coef} obtain a coefficient \eqn{\bold{\theta}^0} that is common to all cross-sectional units instead of a group-specific one, so that
+\deqn{y_{it} = \gamma_i^0 + \bold{\beta}^{0 \prime}_{i} \bold{x}_{it} + \bold{\theta}^{0 \prime} \bold{w}_{it} + \epsilon_{it},}
+where \eqn{\bold{w}_{it}} collects the global regressors. The global block carries no fusion penalty and is concentrated out of the criterion, imposing a common coefficient across units. At least one regressor must retain a group-specific coefficient. Specifications in which the global coefficients are not identified, for instance a global regressor that every unit can reproduce with its own coefficients, result in an error.
+
+To select \eqn{\lambda}, pass a logarithmically spaced grid with a lower limit near 0 and an upper limit that yields a fully homogeneous panel. A BIC-type information criterion selects a value from the grid.
 }
 \examples{
 # Simulate a panel with a group structure

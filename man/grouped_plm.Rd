@@ -19,6 +19,8 @@ grouped_plm(
   n_periods = NULL,
   method = "PLS",
   Z = NULL,
+  global_coef = NULL,
+  ind_coef = NULL,
   bias_correc = FALSE,
   rho = 0.07 * log(N * n_periods)/sqrt(N * n_periods),
   verbose = TRUE,
@@ -41,42 +43,48 @@ grouped_plm(
 \method{fitted}{gplm}(object, ...)
 }
 \arguments{
-\item{formula}{a formula object describing the model to be estimated.}
+\item{formula}{A formula specifying the model to estimate.}
 
-\item{data}{a \code{data.frame} or \code{matrix} holding a panel data set. If no \code{index} variables are provided, the panel must be balanced and ordered in the long format \eqn{\bold{Y}=(Y_1^\prime, \dots, Y_N^\prime)^\prime}, \eqn{Y_i = (Y_{i1}, \dots, Y_{iT})^\prime} with \eqn{Y_{it} = (y_{it}, x_{it}^\prime)^\prime}. Conversely, if \code{data} is not ordered or not balanced, \code{data} must include two index variables that declare the cross-sectional unit \eqn{i} and the time period \eqn{t} of each observation.}
+\item{data}{A \code{data.frame} or \code{matrix} containing panel data. Without \code{index}, the panel must be balanced and ordered in long format \eqn{\bold{Y}=(Y_1^\prime, \dots, Y_N^\prime)^\prime}, \eqn{Y_i = (Y_{i1}, \dots, Y_{iT})^\prime} with \eqn{Y_{it} = (y_{it}, x_{it}^\prime)^\prime}. Otherwise, \code{data} must contain variables identifying the cross-sectional unit \eqn{i} and time period \eqn{t} of each observation.}
 
-\item{groups}{a numerical or character vector of length \eqn{N} that indicates the group membership of each cross-sectional unit \eqn{i}.}
+\item{groups}{A numerical or character vector of length \eqn{N} that indicates the group membership of each cross-sectional unit \eqn{i}.}
 
-\item{index}{a character vector holding two strings. The first string denotes the name of the index variable identifying the cross-sectional unit \eqn{i} and the second string represents the name of the variable declaring the time period \eqn{t}. The data is automatically sorted according to the variables in \code{index}, which may produce errors when the time index is a character variable. In case of a balanced panel data set that is ordered in the long format, \code{index} can be left empty if the number of time periods \code{n_periods} is supplied.}
+\item{index}{A character vector naming the cross-sectional unit \eqn{i} and time period \eqn{t} variables, in that order. Data are sorted by these variables; a character time index may cause errors. For a balanced panel already ordered in long format, \code{index} may be omitted if \code{n_periods} is supplied.}
 
-\item{n_periods}{the number of observed time periods \eqn{T}. If an \code{index} is passed, this argument can be left empty. Default is \code{NULL}.}
+\item{n_periods}{The number of observed time periods \eqn{T}. May be omitted when \code{index} is supplied. Default is \code{NULL}.}
 
-\item{method}{the estimation method. Options are
+\item{method}{The estimation method. Options are
 \describe{
-\item{\code{"PLS"}}{for using the penalized least squares (\emph{PLS}) algorithm. We recommend \emph{PLS} in case of (weakly) exogenous regressors (Mehrabani, 2023, sec. 2.2).}
-\item{\code{"PGMM"}}{for using the penalized Generalized Method of Moments (\emph{PGMM}). \emph{PGMM} is required when instrumenting endogenous regressors, in which case a matrix \eqn{\bold{Z}} containing the necessary exogenous instruments must be supplied (Mehrabani, 2023, sec. 2.3).}
+\item{\code{"PLS"}}{Penalised least squares (\emph{PLS}), recommended for (weakly) exogenous regressors (Mehrabani, 2023, sec. 2.2).}
+\item{\code{"PGMM"}}{Penalised generalised method of moments (\emph{PGMM}), used with endogenous regressors. A matrix \eqn{\bold{Z}} of exogenous instruments must be supplied (Mehrabani, 2023, sec. 2.3).}
 } Default is \code{"PLS"}.}
 
-\item{Z}{a \eqn{NT \times q} \code{matrix} or \code{data.frame} of exogenous instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(z_1^\prime, \dots, z_N^\prime)^\prime}, \eqn{z_i = (z_{i1}, \dots, z_{iT})^\prime} and \eqn{z_{it}} is a \eqn{q \times 1} vector. \code{Z} is only required when \code{method = "PGMM"} is selected. When using \code{"PLS"}, the argument can be left empty or it is disregarded. Default is \code{NULL}.}
+\item{Z}{A \eqn{NT \times q} \code{matrix} or \code{data.frame} of exogenous instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(z_1^\prime, \dots, z_N^\prime)^\prime}, \eqn{z_i = (z_{i1}, \dots, z_{iT})^\prime} and \eqn{z_{it}} is a \eqn{q \times 1} vector. \code{Z} is only required when \code{method = "PGMM"} is selected. When using \code{"PLS"}, the argument can be left empty or it is disregarded. Default is \code{NULL}.}
 
-\item{bias_correc}{logical. If \code{TRUE}, a Split-panel Jackknife bias correction following Dhaene and Jochmans (2015) is applied to the slope parameters. We recommend using the correction when working with dynamic panels. Default is \code{FALSE}.}
+\item{global_coef}{A character vector containing the variable names of explanatory variables whose coefficient is common to all cross-sectional units instead of group-specific (see Details). Requires \code{method = "PLS"}. Default is \code{NULL}.}
 
-\item{rho}{a tuning parameter balancing the fitness and penalty terms in the IC. If left unspecified, the heuristic \eqn{\rho = 0.07 \frac{\log(NT)}{\sqrt{NT}}} of Mehrabani (2023, sec. 6) is used. We recommend the default.}
+\item{ind_coef}{A character vector containing the variable names of explanatory variables whose coefficient is specific to each cross-sectional unit instead of group-specific (see Details). Requires \code{method = "PLS"}. Default is \code{NULL}.}
 
-\item{verbose}{logical. If \code{TRUE}, helpful warning messages are shown. Default is \code{TRUE}.}
+\item{bias_correc}{Logical. If \code{TRUE}, applies the split-panel jackknife bias correction of Dhaene and Jochmans (2015) to the slope parameters. Recommended for dynamic panels. When \code{global_coef} is supplied, group-specific and global coefficients are corrected jointly. The correction is skipped with a warning if the global coefficients are not identified on one half of the panel. Default is \code{FALSE}.}
 
-\item{parallel}{logical. If \code{TRUE}, certain operations are parallelized across multiple cores. The number of workers defaults to all logical cores and can be set via \code{RcppParallel::setThreadOptions()} or the \code{RCPP_PARALLEL_NUM_THREADS} environment variable. Default is \code{TRUE}.}
+\item{rho}{A tuning parameter balancing the fitness and penalty terms in the IC. If left unspecified, the heuristic \eqn{\rho = 0.07 \frac{\log(NT)}{\sqrt{NT}}} of Mehrabani (2023, sec. 6) is used. We recommend the default.}
 
-\item{...}{ellipsis}
+\item{verbose}{Logical. If \code{TRUE}, messages are shown. Default is \code{TRUE}.}
 
-\item{x}{of class \code{gplm}.}
+\item{parallel}{Logical. If \code{TRUE}, certain operations are parallelised across multiple cores. The number of workers defaults to all logical cores and can be set via \code{RcppParallel::setThreadOptions()} or the \code{RCPP_PARALLEL_NUM_THREADS} environment variable. Default is \code{TRUE}.}
 
-\item{object}{of class \code{gplm}.}
+\item{...}{Additional arguments.}
+
+\item{x}{An object of class \code{gplm}.}
+
+\item{object}{An object of class \code{gplm}.}
 }
 \value{
 An object of class \code{gplm} holding
 \item{\code{model}}{a \code{data.frame} containing the dependent and explanatory variables as well as cross-sectional and time indices,}
 \item{\code{coefficients}}{a \eqn{K \times p} matrix of the group-specific parameter estimates,}
+\item{\code{coefficients_global}}{a \eqn{1 \times q} matrix of the coefficients common to all cross-sectional units, for the \eqn{q} regressors named in \code{global_coef}. Only present if \code{global_coef} is supplied,}
+\item{\code{coefficients_ind}}{an \eqn{N \times q} matrix of the coefficients specific to each cross-sectional unit, for the \eqn{q} regressors named in \code{ind_coef}. Only present if \code{ind_coef} is supplied,}
 \item{\code{groups}}{a \code{list} containing (i) the total number of groups \eqn{K} and (ii) a vector of group memberships \eqn{(g_1, \dots, g_N)}, where \eqn{g_i = k} if \eqn{i} is assigned to group \eqn{k},}
 \item{\code{residuals}}{a vector of residuals of the demeaned model,}
 \item{\code{fitted}}{a vector of fitted values of the demeaned model,}
@@ -93,14 +101,14 @@ This function supports both static and dynamic panel data models, with or withou
 \details{
 Consider the grouped panel data model
 \deqn{y_{it} = \gamma_i^0 + \bold{\beta}^{0 \prime}_{i} \bold{x}_{it} + \epsilon_{it}, \quad i = 1, \dots, N, \; t = 1, \dots, T,}
-where \eqn{y_{it}} is the scalar dependent variable, \eqn{\gamma_i^0} is an individual fixed effect, \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of (weakly) exogenous explanatory variables, and \eqn{\epsilon_{it}} denotes a zero mean error.
+where \eqn{y_{it}} is the scalar dependent variable, \eqn{\gamma_i^0} is an individual fixed effect, \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of (weakly) exogenous explanatory variables, and \eqn{\epsilon_{it}} denotes a zero-mean error.
 The coefficient vector \eqn{\bold{\beta}_i^0} follows the observed group pattern
 \deqn{\bold{\beta}_i^0 = \sum_{k = 1}^K \bold{\alpha}_k^0 \bold{1} \{i \in G_k \},}
 with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\| \bold{\alpha}_k^0 - \bold{\alpha}_j^0 \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The group structure \eqn{G_1, \dots, G_K} is determined by the argument \code{groups}.
 
-Using \emph{PLS}, the group-specific coefficients of group \eqn{k, \, k = 1, \dots, K}, are obtained by \emph{OLS}
+Using \emph{PLS}, the group-specific coefficients of group \eqn{k, \, k = 1, \dots, K} are obtained by \emph{OLS}
 \deqn{\hat{\bold{\alpha}}_k = \left( \sum_{i \in G_k} \sum_{t = 1}^T \tilde{\bold{x}}_{it} \tilde{\bold{x}}_{it}^\prime \right)^{-1} \sum_{i \in G_k} \sum_{t = 1}^T \tilde{\bold{x}}_{it} \tilde{y}_{it},}
-where \eqn{\tilde{a}_{it} = a_{it} - T^{-1} \sum_{t=1}^T a_{it}}, \eqn{a = \{y, \bold{x}\}} to concentrate out the individual fixed effects \eqn{\gamma_i^0} (within-transformation).
+The within transformation \eqn{\tilde{a}_{it} = a_{it} - T^{-1} \sum_{t=1}^T a_{it}}, \eqn{a = \{y, \bold{x}\}}, removes the individual fixed effects \eqn{\gamma_i^0}.
 
 In case of \emph{PGMM}, the slope coefficients are derived as
 \deqn{
@@ -109,7 +117,13 @@ In case of \emph{PGMM}, the slope coefficients are derived as
 \deqn{
 \quad \quad \left[ \sum_{i \in G_k} T^{-1} \sum_{t = 1}^T \bold{z}_{it} \Delta \bold{x}_{it} \right]^\prime \bold{W}_k \left[ \sum_{i \in G_k} T^{-1} \sum_{t = 1}^T \bold{z}_{it} \Delta y_{it} \right],
 }
-where \eqn{\bold{W}_k} is a \eqn{q \times q} p.d. symmetric weight matrix and \eqn{\Delta} denotes the first-difference operator \eqn{\Delta \bold{x}_{it} = \bold{x}_{it} - \bold{x}_{it-1}} (first-difference transformation).
+where \eqn{\bold{W}_k} is a \eqn{q \times q} symmetric positive-definite weight matrix and \eqn{\Delta} denotes the first-difference operator \eqn{\Delta \bold{x}_{it} = \bold{x}_{it} - \bold{x}_{it-1}} (first-difference transformation).
+
+Variables named in \code{global_coef} obtain a coefficient \eqn{\bold{\theta}^0} that is common to all cross-sectional units instead of a group-specific one, and variables named in \code{ind_coef} obtain a coefficient \eqn{\bold{\psi}_i^0} specific to each unit, so that
+\deqn{y_{it} = \gamma_i^0 + \bold{\alpha}^{0 \prime}_{g_i} \bold{x}_{it} + \bold{\theta}^{0 \prime} \bold{w}_{it} + \bold{\psi}^{0 \prime}_{i} \bold{r}_{it} + \epsilon_{it},}
+where \eqn{\bold{w}_{it}} collects the global and \eqn{\bold{r}_{it}} the individual regressors. Both blocks carry no fusion penalty and are concentrated out of the criterion. The individual block is block-diagonal across units and is concentrated out first, so the two may be combined. At least one regressor must retain a group-specific coefficient.
+
+Each \eqn{\bold{\psi}_i^0} is identified from unit \eqn{i}'s observations, so unit \eqn{i} needs more than \eqn{p + q} observed periods, and consistency requires \eqn{T \to \infty}. The individual block adds \eqn{N q} incidental parameters; the classification results in the references are derived without such a block. A regressor that is time-invariant within a unit is collinear with that unit's fixed effect and results in an error.
 }
 \examples{
 # Simulate a panel with a group structure

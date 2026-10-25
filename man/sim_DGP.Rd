@@ -18,17 +18,17 @@ sim_DGP(
 )
 }
 \arguments{
-\item{N}{the number of cross-sectional units. Default is 50.}
+\item{N}{The number of cross-sectional units. Default is 50.}
 
-\item{n_periods}{the number of simulated time periods \eqn{T}. Default is 40.}
+\item{n_periods}{The number of simulated time periods \eqn{T}. Default is 40.}
 
-\item{p}{the number of explanatory variables. Default is 2.}
+\item{p}{The number of explanatory variables. Default is 2.}
 
-\item{n_groups}{the number of groups \eqn{K}. Default is 3.}
+\item{n_groups}{The number of groups \eqn{K}. Default is 3.}
 
-\item{group_proportions}{a numeric vector of length \code{n_groups} indicating the size of each group as a fraction of \eqn{N}. If \code{NULL}, all groups are of size \eqn{N / K}. Default is \code{NULL}.}
+\item{group_proportions}{A numeric vector of length \code{n_groups} indicating the size of each group as a fraction of \eqn{N}. If \code{NULL}, group sizes are as close to \eqn{N / K} as possible. Default is \code{NULL}.}
 
-\item{error_spec}{options include
+\item{error_spec}{Error specification. Options are
 \describe{
 \item{\code{"iid"}}{for \eqn{iid} errors.}
 \item{\code{"AR"}}{for an \eqn{AR(1)} error process with an autoregressive coefficient of 0.5.}
@@ -36,13 +36,13 @@ sim_DGP(
 }
 Default is \code{"iid"}.}
 
-\item{dynamic}{logical. If \code{TRUE}, the panel includes one stationary autoregressive lag of \eqn{y_{it}} as an explanatory variable (see sec. Details for more information on the \eqn{AR} coefficient). Default is \code{FALSE}.}
+\item{dynamic}{Logical. If \code{TRUE}, the panel includes one stationary autoregressive lag of \eqn{y_{it}} as an explanatory variable (see Details for the \eqn{AR} coefficient). Default is \code{FALSE}.}
 
-\item{dyn_panel}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} deprecated and replaced by \code{dynamic}.}
+\item{dyn_panel}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{dynamic} instead.}
 
-\item{q}{the number of exogenous instruments when a panel with endogenous regressors is to be simulated. If a panel data set with exogenous regressors is to be generated, pass \code{NULL}. Default is \code{NULL}.}
+\item{q}{The number of exogenous instruments when a panel with endogenous regressors is to be simulated. If a panel data set with exogenous regressors is to be generated, pass \code{NULL}. Default is \code{NULL}.}
 
-\item{alpha_0}{a \eqn{K \times p} matrix of group-specific coefficients. If \code{dynamic = TRUE}, the first column represents the stationary \eqn{AR} coefficient. If \code{NULL}, the coefficients are drawn randomly (see sec. Details). Default is \code{NULL}.}
+\item{alpha_0}{A \eqn{K \times p} matrix of group-specific coefficients. If \code{dynamic = TRUE}, the first column represents the stationary \eqn{AR} coefficient. If \code{NULL}, the coefficients are drawn randomly (see Details). Default is \code{NULL}.}
 }
 \value{
 A list holding
@@ -50,16 +50,16 @@ A list holding
 \item{\code{groups}}{a vector indicating the group memberships \eqn{(g_1, \dots, g_N)}, where \eqn{g_i = k} if \eqn{i \in} group \eqn{k}.}
 \item{\code{y}}{a \eqn{NT \times 1} vector of the dependent variable, with \eqn{\bold{y}=( \bold{y}_1, \dots, \bold{y}_N)^\prime}, \eqn{\bold{y}_i = (y_{i1}, \dots, y_{iT})^\prime} and the scalar \eqn{y_{it}}.}
 \item{\code{X}}{a \eqn{NT \times p} matrix of explanatory variables, with \eqn{\bold{X}=(\bold{X}_1^\prime, \dots, \bold{X}_N^\prime)^\prime}, \eqn{\bold{X}_i = (\bold{x}_{i1}, \dots, \bold{x}_{iT})^\prime} and the \eqn{p \times 1} vector \eqn{\bold{x}_{it}}.}
-\item{\code{Z}}{a \eqn{NT \times q} matrix of instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(\bold{Z}_1^\prime, \dots, \bold{Z}_N^\prime)^\prime}, \eqn{\bold{Z}_i = (\bold{z}_{i1}, \dots, \bold{z}_{iT})^\prime} and \eqn{\bold{z}_{it}} is a \eqn{q \times 1} vector. In case a panel with exogenous regressors is generated (\code{q = NULL}), \eqn{\bold{Z}} equals \code{NULL}.}
+\item{\code{Z}}{a \eqn{NT \times q} matrix of instruments, where \eqn{q \geq p}, \eqn{\bold{Z}=(\bold{Z}_1^\prime, \dots, \bold{Z}_N^\prime)^\prime}, \eqn{\bold{Z}_i = (\bold{z}_{i1}, \dots, \bold{z}_{iT})^\prime} and \eqn{\bold{z}_{it}} is a \eqn{q \times 1} vector. If a panel with exogenous regressors is generated (\code{q = NULL}), \eqn{\bold{Z}} equals \code{NULL}.}
 \item{\code{data}}{a \eqn{NT \times (p + 1)} data.frame of the outcome and \eqn{p} explanatory variables.}
 }
 \description{
-Construct a static or dynamic, exogenous or endogenous panel data set subject to a group structure in the slope coefficients with optional \eqn{AR(1)} or \eqn{GARCH(1,1)} innovations.
+Simulate a static or dynamic panel with group-specific slope coefficients, exogenous or endogenous regressors, and optional \eqn{AR(1)} or \eqn{GARCH(1,1)} innovations.
 }
 \details{
 The scalar dependent variable \eqn{y_{it}} is generated according to the panel data model
 \deqn{y_{it} = \gamma_i + \bold{\beta}_i^\prime \bold{x}_{it} + u_{it}, \quad i = 1, \dots, N, \quad t = 1, \dots, T.}
-\eqn{\gamma_i} represents individual fixed effects and \eqn{\bold{x}_{it}} a \eqn{p \times 1} vector of regressors.
+\eqn{\gamma_i} represents an individual fixed effect and \eqn{\bold{x}_{it}} a \eqn{p \times 1} vector of regressors.
 The individual slope coefficient vectors \eqn{\bold{\beta}_i} follow the group structure
 \deqn{\bold{\beta}_i = \sum_{k = 1}^K \bold{\alpha}_k \bold{1} \{i \in G_k\},}
 with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\| \bold{\alpha}_k - \bold{\alpha}_j \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
@@ -68,14 +68,15 @@ If a panel data set with exogenous regressors is generated (set \code{q = NULL})
 \deqn{x_{it,j} = 0.2 \gamma_i + e_{it,j}, \quad \gamma_i,e_{it,j} \sim i.i.d. N(0, 1), \quad j = 1, \dots, p,}
 where \eqn{e_{it,j}} denotes a series of innovations. \eqn{\gamma_i} and \eqn{e_i} are independent of each other.
 
-In case \code{alpha_0 = NULL}, the group-level slope parameters \eqn{\bold{\alpha}_{k}} are drawn from \eqn{\sim Unif[-2, 2]}.
+If \code{alpha_0 = NULL}, the group-level slope parameters \eqn{\bold{\alpha}_{k}} are drawn from \eqn{\sim Unif[-2, 2]}.
 
-If a dynamic panel is specified (\code{dynamic = TRUE}), the \eqn{AR} coefficients \eqn{\beta^{\text{AR}}_i} are drawn from a uniform distribution with support \eqn{(-1, 1)} and \eqn{x_{it,j} = e_{it,j}}.
-Moreover, the individual fixed effects enter the dependent variable via \eqn{(1 - \beta^{\text{AR}}_i) \gamma_i} to account for the autoregressive dependency.
+If \code{dynamic = TRUE}, \eqn{x_{it,j} = e_{it,j}}. When \code{alpha_0 = NULL}, the \eqn{AR} coefficients \eqn{\rho_i} are drawn uniformly from \eqn{(-0.99, 0.99)}. The outcome follows
+\deqn{y_{it} = \rho_i y_{i,t-1} + \sum_j \beta_{ij} x_{it,j} + (1 - \rho_i)\gamma_i + u_{it}.}
+The first lag is \eqn{y_{i0} = \sum_j \beta_{ij}x_{i0,j} + \gamma_i + u_{i0}}. The pre-period \eqn{x_{i0,j}} and \eqn{u_{i0}} are independent standard normal draws for all \code{q} and \code{error_spec} values. \eqn{\gamma_i} corresponds to \eqn{\eta_i} in Mehrabani (2023).
 We refer to Mehrabani (2023, sec. 6) for details.
 
 When specifying an endogenous panel (set \code{q} to \eqn{q \geq p}), the \eqn{e_{it,j}} correlate with the cross-sectional innovations \eqn{u_{it}} by a magnitude of 0.5 to produce endogenous regressors (\eqn{\text{E}(u | \bold{X} ) \neq 0}). However, the endogenous regressors can be accounted for by exploiting the \eqn{q} instruments in \eqn{\bold{Z}}, for which \eqn{\text{E}(u| \bold{Z}) = 0} holds.
-The instruments and the first stage coefficients are generated in the same fashion as \eqn{\bold{X}} and \eqn{\bold{\alpha}} when \code{q = NULL}.
+The instruments and the first-stage coefficients are generated in the same fashion as \eqn{\bold{X}} and \eqn{\bold{\alpha}} when \code{q = NULL}.
 
 The function nests, among others, the DGPs employed in the simulation study of Mehrabani (2023, sec. 6).
 }

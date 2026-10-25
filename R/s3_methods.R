@@ -1,5 +1,5 @@
 #' @name pagfl
-#' @param x of class \code{pagfl}.
+#' @param x An object of class \code{pagfl}.
 #' @method print pagfl
 #' @export
 print.pagfl <- function(x, ...) {
@@ -11,7 +11,7 @@ print.pagfl <- function(x, ...) {
 }
 
 #' @name pagfl
-#' @param x of class \code{pagfl}.
+#' @param x An object of class \code{pagfl}.
 #' @method formula pagfl
 #' @export
 formula.pagfl <- function(x, ...) {
@@ -19,21 +19,30 @@ formula.pagfl <- function(x, ...) {
 }
 
 #' @name pagfl
-#' @param object of class \code{pagfl}.
+#' @param object An object of class \code{pagfl}.
 #' @method df.residual pagfl
 #' @export
 df.residual.pagfl <- function(object, ...) {
-  length(object$args$labs$t) - length(unique(object$args$labs$i)) - ncol(object$coefficients) * object$groups$n_groups
+  # The global coefficients are common to all units, so they are subtracted once; the
+  # individual coefficients are one set per unit, so they are subtracted N times
+  N <- length(unique(object$args$labs$i))
+  length(object$args$labs$t) - N - ncol(object$coefficients) * object$groups$n_groups - static_global_dim(object) - N * static_ind_dim(object)
 }
 
 #' @name pagfl
-#' @param object of class \code{pagfl}.
+#' @param object An object of class \code{pagfl}.
 #' @method summary pagfl
 #' @export
 summary.pagfl <- function(object, ...) {
-  tmp <- object[c("call", "residuals", "coefficients", "groups", "IC", "convergence", "args", "model")]
-  k <- ncol(tmp$coefficients)
+  # intersect(), not a plain subset: indexing a list by a name it does not carry yields an
+  # element named NA, which `$` cannot address and `x$name <- NULL` cannot remove, so the
+  # absent blocks would silently linger as NA-named slots in names(summary(x))
+  keep <- c("call", "residuals", "coefficients", "coefficients_global", "coefficients_ind", "groups", "IC", "convergence", "args", "model")
+  tmp <- object[intersect(keep, names(object))]
+  # The global block is estimated once for the whole panel, so it is charged once; the
+  # individual block holds one coefficient vector per unit
   N <- length(unique(object$args$labs$i))
+  k <- ncol(tmp$coefficients) + static_global_dim(object) + N * static_ind_dim(object)
   i_index <- as.numeric(factor(object$args$labs$i))
   measures_vec <- fitMeasures(
     N = N, k = k, y = object$model[[1]], i_index = i_index,
@@ -79,20 +88,35 @@ print.summary.pagfl <- function(x, ...) {
   }
   cat("\nCoefficients:\n ")
   print(round(x$coefficients, 5))
+  if (!is.null(x$coefficients_global)) {
+    cat("\nGlobal coefficients:\n ")
+    print(round(x$coefficients_global, 5))
+  }
+  # A pointer, not the block: an N x q matrix would print one line per unit
+  if (!is.null(x$coefficients_ind)) {
+    cat("\nIndividual coefficients:", nrow(x$coefficients_ind), "x", ncol(x$coefficients_ind), "\n")
+    cat("(see $coefficients_ind)\n")
+  }
   cat("\nResidual standard error:", round(x$r.se, 5), "on", x$r.df, "degrees of freedom\n")
   cat("Mean squared error:", round(x$IC$msr, 5))
   cat("\nMultiple R-squared:", paste0(round(x$r.squared, 5), ","), "Adjusted R-squared:", round(x$adj.r.squared, 5), "\n")
 }
 
 #' @name pagfl
-#' @param object of class \code{pagfl}.
+#' @param object An object of class \code{pagfl}.
 #' @method coef pagfl
 #' @export
 coef.pagfl <- function(object, ...) {
   coef_mat <- object$coefficients
   groups_hat <- object$groups$groups
-  beta_mat <- coef_mat[groups_hat, ]
+  # drop = FALSE: with a single grouped regressor the subset would collapse to a
+  # vector and row.names<- would fail. Reachable whenever `global_coef` leaves one behind
+  beta_mat <- coef_mat[groups_hat, , drop = FALSE]
   row.names(beta_mat) <- names(groups_hat)
+  # Global coefficients are identical for every unit, so they broadcast across the rows
+  beta_mat <- bind_global_static(beta_mat, object)
+  # Individual coefficients are specific to each unit, so they slot in row by row
+  beta_mat <- bind_ind_static(beta_mat, object)
   return(beta_mat)
 }
 
@@ -116,7 +140,7 @@ residuals.pagfl <- function(object, ...) {
 
 
 #' @name pagfl
-#' @param object of class \code{pagfl}.
+#' @param object An object of class \code{pagfl}.
 #' @method fitted pagfl
 #' @export
 fitted.pagfl <- function(object, ...) {
@@ -177,4 +201,45 @@ gen_fit_plot_pagfl <- function(plot_df, y_name, col_map) {
       legend.title = ggplot2::element_text(colour = "black", size = ggplot2::rel(1)),
       legend.text = ggplot2::element_text(size = ggplot2::rel(1), colour = "black")
     )
+}
+
+# Number of global coefficients, 0 when none were declared, so every caller reduces to its
+# previous behaviour. The block is estimated once for the whole panel, never once per group
+static_global_dim <- function(object) {
+  if (is.null(object$coefficients_global)) 0 else ncol(object$coefficients_global)
+}
+
+
+# Number of individual coefficients PER UNIT, 0 when none were declared. Charged N times
+# wherever the global block is charged once: there is one psi_i for every cross-sectional
+# unit, which is exactly what makes it the individual block
+static_ind_dim <- function(object) {
+  if (is.null(object$coefficients_ind)) 0 else ncol(object$coefficients_ind)
+}
+
+# Append the individual coefficients to a per-individual coefficient matrix. Unlike the
+# global block there is nothing to broadcast: unit i gets its own row. Joined BY NAME, never
+# positionally -- a positional mismatch would attach unit j's coefficients to unit i
+# silently, showing up only as a marginally worse fit
+bind_ind_static <- function(beta_mat, object) {
+  ci <- object$coefficients_ind
+  if (is.null(ci)) return(beta_mat)
+  idx <- match(rownames(beta_mat), rownames(ci))
+  if (anyNA(idx)) stop("Internal error: the individual coefficients cannot be matched to the cross-sectional units\n")
+  out <- cbind(beta_mat, ci[idx, , drop = FALSE])
+  colnames(out) <- c(colnames(beta_mat), colnames(ci))
+  rownames(out) <- rownames(beta_mat)
+  out
+}
+
+# Append the global coefficients to a per-individual coefficient matrix. They are common to
+# every unit, so the same row is repeated -- the broadcast coef.fusetime already uses
+bind_global_static <- function(beta_mat, object) {
+  cg <- object$coefficients_global
+  if (is.null(cg)) return(beta_mat)
+  add <- matrix(rep(c(cg), each = nrow(beta_mat)), nrow = nrow(beta_mat))
+  out <- cbind(beta_mat, add)
+  colnames(out) <- c(colnames(beta_mat), colnames(cg))
+  rownames(out) <- rownames(beta_mat)
+  out
 }

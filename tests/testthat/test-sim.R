@@ -1,3 +1,69 @@
+source(test_path("fixtures", "test_helper.R"))
+
+test_that("generateARpanel uses generated outcomes as lags", {
+  panel <- PAGFL:::generateARpanel(
+    y = c(1, 2, 3, 4, 5, 6), N = 2,
+    beta = c(.5, -.25), initial = c(4, -2)
+  )
+  expect_equal(unname(panel[, "y"]), c(3, 3.5, 4.75, 4.5, 3.875, 5.03125))
+  expect_equal(unname(panel[, "X"]), c(4, 3, 3.5, -2, 4.5, 3.875))
+})
+
+test_that("dynamic sim_DGP follows the equation for supplied and drawn coefficients", {
+  N <- 5
+  n_periods <- 3
+  p <- 3
+  K <- 3
+  supplied_alpha <- rbind(c(.8, .6, -.2), c(-.4, 1, .5), c(.1, -.7, 1.4))
+
+  for (alpha_0 in list(supplied_alpha, NULL)) {
+    set.seed(27)
+    sim <- sim_DGP(N = N, n_periods = n_periods, p = p, n_groups = K,
+                   dynamic = TRUE, alpha_0 = alpha_0)
+    if (is.null(alpha_0)) {
+      expect_true(all(abs(sim$alpha[, 1]) < 1))
+    } else {
+      expect_equal(unname(sim$alpha), alpha_0)
+    }
+    expect_equal(length(unique(sim$alpha[, 1])), K)
+
+    set.seed(27)
+    if (is.null(alpha_0)) {
+      stats::runif((p - 1) * K, -2, 2)
+      stats::runif(K, -.99, .99)
+    }
+    sample(rep(seq_len(K), length.out = N), N, replace = FALSE)
+    u <- stats::rnorm(N * n_periods)
+    eta <- stats::rnorm(N)
+    stats::rnorm(N) # Draw consumed by simX()
+    x <- matrix(stats::rnorm(N * n_periods * (p - 1)), ncol = p - 1)
+    x0 <- matrix(stats::rnorm(N * (p - 1)), ncol = p - 1)
+    u0 <- stats::rnorm(N)
+
+    expect_equal(unname(sim$X[, -1, drop = FALSE]), x)
+    for (i in seq_len(N)) {
+      rows <- (i - 1) * n_periods + seq_len(n_periods)
+      coef <- sim$alpha[sim$groups[i], ]
+      y0 <- sum(coef[-1] * x0[i, ]) + eta[i] + u0[i]
+      lag <- c(y0, head(sim$y[rows], -1))
+      expected_y <- coef[1] * lag +
+        as.vector(sim$X[rows, -1, drop = FALSE] %*% coef[-1]) +
+        (1 - coef[1]) * eta[i] + u[rows]
+      expect_equal(unname(sim$X[rows, 1]), lag, tolerance = 1e-12)
+      expect_equal(unname(sim$y[rows]), expected_y, tolerance = 1e-12)
+    }
+    expect_equal(sim$data$y, c(sim$y))
+    expect_equal(unname(as.matrix(sim$data[-1])), unname(sim$X))
+  }
+})
+
+test_that("dynamic sim_DGP retains supplied slopes with one group", {
+  sim <- sim_DGP(N = 2, n_periods = 3, p = 3, n_groups = 1,
+                 dynamic = TRUE, alpha_0 = matrix(c(.5, 1, 2), nrow = 1))
+  expect_equal(dim(sim$X), c(6L, 3L))
+  expect_equal(sim$X[c(2, 3, 5, 6), 1], sim$y[c(1, 2, 4, 5)])
+})
+
 test_that("pagfl sim", {
   skip_on_cran()
   N <- 10

@@ -1,6 +1,18 @@
-prelim_checks <- function(formula, data, Z = NULL, index = NULL, n_periods = NULL, method = "PLS", const_coef = NULL, verbose, min_group_frac = NULL, max_iter = NULL, kappa = NULL, tol_group = NULL, tol_convergence = NULL) {
+prelim_checks <- function(formula, data, Z = NULL, index = NULL, n_periods = NULL, method = "PLS", const_coef = NULL, global_coef = NULL, ind_coef = NULL, verbose, min_group_frac = NULL, max_iter = NULL, kappa = NULL, tol_group = NULL, tol_convergence = NULL) {
   const_vec <- c(max_iter, kappa, tol_group, tol_convergence)
   if (any(const_vec <= 0)) stop(paste(c("`max_iter`", "`kappa`", "`tol_group`", "`tol_convergence`")[const_vec <= 0], collapse = ", "), " must be bigger than zero.\n")
+  for (nm in c("const_coef", "global_coef", "ind_coef")) {
+    v <- get(nm)
+    if (is.null(v)) next
+    if (!is.character(v)) stop("`", nm, "` must be a character vector of variable names\n")
+    if (anyNA(v)) stop("`", nm, "` must not contain NA\n")
+    if (anyDuplicated(v)) stop("`", nm, "` must not contain duplicated names\n")
+  }
+  # A coefficient is either common to every unit or specific to each; it cannot be both
+  overlap <- intersect(global_coef, ind_coef)
+  if (length(overlap) > 0) {
+    stop(paste(overlap, collapse = ", "), " cannot be both `global_coef` and `ind_coef`\n")
+  }
   if (is.null(n_periods) & is.null(index)) stop("Either supply cross-sectional and time index variables or in case of a balanced and ordered panel data set, the number of time periods `n_periods`\n")
   if (!is.null(n_periods) & !is.null(index) & verbose) warning("Both index variables and `n_periods` are supplied. `n_periods` is ignored\n")
   if (is.null(n_periods)) {
@@ -19,32 +31,66 @@ prelim_checks <- function(formula, data, Z = NULL, index = NULL, n_periods = NUL
 }
 
 
-second_checks <- function(y, X, method = NULL, Z = NULL, p, min_group_frac = NULL, verbose, dyn, d = NULL, M = NULL, rho, varrho = NULL) {
+second_checks <- function(y, X, method = NULL, Z = NULL, p, min_group_frac = NULL, verbose, dyn, d = NULL, M = NULL, rho, varrho = NULL, lambda_smooth = NULL, scale_smooth = NULL, X_global = NULL, global_coef = NULL, X_ind = NULL, ind_coef = NULL, oracle_tv = FALSE, p_const = 0, p_other_tv = 0) {
   const_vec <- c(rho, varrho)
   if (any(const_vec <= 0)) stop(paste(c("`rho`", "`varrho`")[const_vec <= 0], collapse = ", "), " must be greater than zero\n")
   if (is.character(y)) stop("Pass a numerical dependent variable\n")
-  if (p == 0) stop("No explanatory variable is supplied\n")
+  # `p` counts the GROUPED regressors only. Declaring every regressor `global_coef` or
+  # `ind_coef` leaves nothing for the group structure to be estimated from, so say that
+  # rather than claiming that no regressor was supplied. This runs before checksDyn, so it
+  # owns both messages
+  if (p == 0 && !(oracle_tv && p_const > 0 && p_other_tv > 0)) {
+    if (length(global_coef) > 0 || length(ind_coef) > 0) {
+      arg <- paste(c("`global_coef`", "`ind_coef`")[c(length(global_coef) > 0, length(ind_coef) > 0)], collapse = " or ")
+      stop(if (dyn) {
+        paste0("At least one coefficient must be both time-varying and group-specific. Remove a variable from ", arg, " or from `const_coef`\n")
+      } else {
+        paste0("At least one explanatory variable must keep a group-specific coefficient. Remove a variable from ", arg, "\n")
+      })
+    }
+    stop("No explanatory variable is supplied\n")
+  }
   if (dyn) {
-    checksDyn(d = d, p = p)
+    checksDyn(d = d, p = if (oracle_tv) p + p_other_tv else p, lambda_smooth = lambda_smooth, scale_smooth = scale_smooth)
   } else {
-    checksStat(X, method, Z, p, verbose)
+    checksStat(X, method, Z, p, verbose, X_global = X_global, global_coef = global_coef, X_ind = X_ind, ind_coef = ind_coef)
   }
 }
 
 # Checks for the static PAGFL
-checksStat <- function(X, method, Z, p, verbose) {
-  sd_vec <- apply(X, 2, stats::sd)
+checksStat <- function(X, method, Z, p, verbose, X_global = NULL, global_coef = NULL, X_ind = NULL, ind_coef = NULL) {
+  # Global and individual regressors obey the same rule; without this a globally-constant
+  # column would bypass it and only surface as a collinearity error from the backend.
+  # Only bind when a block is actually present: an empty block arrives as the
+  # 1x1 matrix() sentinel the backend expects, which cbind() would refuse
+  Xs <- X
+  if (length(global_coef) > 0) Xs <- cbind(Xs, X_global)
+  if (length(ind_coef) > 0) Xs <- cbind(Xs, X_ind)
+  sd_vec <- apply(Xs, 2, stats::sd)
   if (any(sd_vec == 0)) stop("There must not be an intercept or any time-invariant explanatory variables\n")
   if (method == "PGMM") {
+    # The blocks are concentrated out of a least squares criterion; the GMM objective
+    # would need its own derivation and its own rank condition on Q'Z
+    if (length(ind_coef) > 0) stop("`ind_coef` is only supported for `method = \"PLS\"`\n")
+    if (length(global_coef) > 0) stop("`global_coef` is only supported for `method = \"PLS\"`\n")
     if (ncol(Z) < p) stop(paste("Provide at least p =", p, "exogenous instruments `Z`"), "\n")
     if (nrow(Z) != nrow(X)) stop("The number of time periods of the instrument matrix `Z` does not match the remaining data\n")
   }
 }
 
 # Checks for the dynamic PAGFL
-checksDyn <- function(d, p) {
+checksDyn <- function(d, p, lambda_smooth = NULL, scale_smooth = NULL) {
   if (any(d <= 0)) stop("`d` must be a positive numerical value\n")
   if (p == 0) stop("At least one coefficient must be time-varying. If all coefficients are time-constant, use pagfl() instead\n")
+  if (!is.null(lambda_smooth)) {
+    if (!is.numeric(lambda_smooth) || length(lambda_smooth) != 1 || !is.finite(lambda_smooth) || lambda_smooth < 0) {
+      stop("`lambda_smooth` must be a single finite numeric value >= 0\n")
+    }
+    if (lambda_smooth > 0 && d < 2) {
+      stop("`lambda_smooth` > 0 requires B-splines of degree `d` >= 2, since the smoothness penalty is constructed from the integrated squared second derivative of the coefficient functions. Increase `d` or set `lambda_smooth = 0`\n")
+    }
+  }
+  if (!is.null(scale_smooth) && !isTRUE(scale_smooth) && !isFALSE(scale_smooth)) stop("`scale_smooth` must be TRUE or FALSE\n")
 }
 
 # Checks for simulating data

@@ -24,7 +24,7 @@ check_pagfl_output <- function(estim, X, i_index = NULL, t_index = NULL, oracle 
   expect_equal(rownames(alpha_hat), paste("Group", 1:estim$groups$n_groups))
   if (!oracle) {
     expect_length(estim$convergence, 2)
-    expect_length(estim$IC, 3)
+    expect_length(estim$IC, 4)
     expect_length(estim$args, 10)
   } else {
     expect_length(estim$IC, 2)
@@ -56,11 +56,11 @@ check_fuse_time_output <- function(estim, X, i_index = NULL, t_index = NULL, ora
   expect_equal(dimnames(alpha_hat)[[3]], paste("Group", 1:estim$groups$n_groups))
   if (!oracle) {
     expect_length(estim$convergence, 2)
-    expect_length(estim$IC, 3)
-    expect_length(estim$args, 10)
+    expect_length(estim$IC, 4)
+    expect_length(estim$args, 12)
   } else {
     expect_length(estim$IC, 2)
-    expect_length(estim$args, 5)
+    expect_length(estim$args, 7)
   }
 
   if (!is.null(i_index)) {

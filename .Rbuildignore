@@ -8,3 +8,10 @@
 ^codecov\.yml$
 ^\.positai$
 ^\.claude$
+^\.codex$
+^AGENTS\.md$
+^CLAUDE\.md$
+^README\.html$
+Rplots\.pdf$
+^speedup_audit\.md$
+^TODO\.md$

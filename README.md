@@ -15,52 +15,28 @@ v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/l
 
 <!-- badges: end -->
 
-Unobservable group structures are a common challenge in panel data
-analysis. Disregarding group-level heterogeneity can introduce bias.
-Conversely, estimating individual coefficients for each cross-sectional
-unit is inefficient and may lead to high uncertainty. Furthermore,
-neglecting time-variance in slope coefficients can lead to inconsistent
-and misleading results, even in large panels.
+Latent group structures are common in panel data. Ignoring differences
+between groups can introduce bias, while estimating separate
+coefficients for every cross-sectional unit can be imprecise. Ignoring
+changes in slope coefficients over time can also lead to inconsistent
+estimates.
 
-This package efficiently addresses these issues by implementing the
-pairwise adaptive group fused Lasso (*PAGFL*) by Mehrabani
-([2023](https://doi.org/10.1016/j.jeconom.2022.12.002)) and
-*FUSE-TIME*–Fused Unobserved group Spline Estimation–by Haimerl et
-al. ([2025](https://doi.org/10.48550/arXiv.2503.23165)). *PAGFL* is a
-regularizer that identifies latent group structures and estimates
-group-specific coefficients in a single step. *FUSE-TIME* generalizes
-this to smoothly time-varying coefficients.
+The package implements the pairwise adaptive group fused Lasso (*PAGFL*)
+of Mehrabani ([2023](https://doi.org/10.1016/j.jeconom.2022.12.002)) and
+*FUSE-TIME* of Haimerl et al. (2026). *PAGFL* estimates latent groups
+and their coefficients jointly. *FUSE-TIME* extends the method to
+smoothly time-varying coefficients.
 
-The `PAGFL` package makes these powerful procedures easy to use.
+The examples below show how to use both methods.
 
 ## Installation
 
-Always stay up-to-date with the development version (1.2.0) of `PAGFL`
-from [GitHub](https://github.com/):
+Install the development version (1.2.0) from
+[GitHub](https://github.com/):
 
 ``` r
 # install.packages("devtools")
 devtools::install_github("Paul-Haimerl/PAGFL")
-#> rlang (1.1.6 -> 1.2.0) [CRAN]
-#> glue  (1.8.0 -> 1.8.1) [CRAN]
-#> cli   (3.6.5 -> 3.6.6) [CRAN]
-#> vctrs (0.6.5 -> 0.7.3) [CRAN]
-#> package 'rlang' successfully unpacked and MD5 sums checked
-#> package 'glue' successfully unpacked and MD5 sums checked
-#> package 'cli' successfully unpacked and MD5 sums checked
-#> package 'vctrs' successfully unpacked and MD5 sums checked
-#> 
-#> The downloaded binary packages are in
-#>  C:\Users\au772358\AppData\Local\Temp\RtmpaWswMy\downloaded_packages
-#> ── R CMD build ─────────────────────────────────────────────────────────────────
-#> * checking for file 'C:\Users\au772358\AppData\Local\Temp\RtmpaWswMy\remotes119185f0b1e65\Paul-Haimerl-PAGFL-b2fd55e/DESCRIPTION' ... OK
-#> * preparing 'PAGFL':
-#> * checking DESCRIPTION meta-information ... OK
-#> * cleaning src
-#> * checking for LF line-endings in source and make files and shell scripts
-#> * checking for empty or unneeded directories
-#> * building 'PAGFL_1.2.0.tar.gz'
-#> 
 library(PAGFL)
 ```
 
@@ -101,7 +77,7 @@ simulation study of Mehrabani
 ## Applying PAGFL
 
 To execute the PAGFL procedure, pass the dependent and independent
-variables, the number of time periods, and a penalization parameter
+variables, the number of time periods, and a penalisation parameter
 $\lambda$.
 
 ``` r
@@ -152,7 +128,9 @@ summary(estim)
 5.  `fitted`: A vector of fitted values of the demeaned model.
 6.  `args`: A list of additional arguments.
 7.  `IC`: A `list` containing (i) the value of the IC, (ii) the employed
-    tuning parameter $\lambda$, and (iii) the mean squared error.
+    tuning parameter $\lambda$, (iii) the mean squared error, and (iv)
+    `lambda_grid`, a table of the information criterion, mean squared
+    error and number of groups for each candidate penalty value.
 8.  `convergence`: A `list` containing (i) a logical variable indicating
     if convergence was achieved and (ii) the number of executed *ADMM*
     algorithm iterations.
@@ -180,11 +158,9 @@ $\widehat{K} = 1$). The resulting $\lambda$ grid vector can be passed in
 place of any specific value, and a BIC-type IC selects the best-fitting
 parameter.
 
-Furthermore, it is also possible to supply a `data.frame` with named
-variables and choose a specific formula that selects the variables in
-that `data.frame`, just like in the base `lm()` function. If the
-explanatory variables in `X` are named, these names also appear in the
-output.
+You can also supply a `data.frame` with named variables and use a
+formula to select them, as in `lm()`. Named explanatory variables retain
+their names in the output.
 
 ``` r
 colnames(data)[-1] <- c("a", "b")
@@ -224,23 +200,20 @@ summary(estim_set)
 #> Multiple R-squared: 0.72236, Adjusted R-squared: 0.7204
 ```
 
-When, as above, the specific estimation method is left unspecified,
-`pagfl()` defaults to penalized Least Squares (*PLS*) `method = 'PLS'`
+By default, `pagfl()` uses penalised least squares (*PLS*,
+`method = "PLS"`), which requires weakly exogenous regressors
 (Mehrabani, [2023](https://doi.org/10.1016/j.jeconom.2022.12.002),
-sec. 2.2). *PLS* is very efficient but requires weakly exogenous
-regressors. However, even endogenous predictors can be accounted for by
-employing a penalized Generalized Method of Moments (*PGMM*) routine in
-combination with exogenous instruments $Z$.
+sec. 2.2). For endogenous regressors, use penalised generalised method
+of moments (*PGMM*) with exogenous instruments $Z$.
 
-Specify a slightly more elaborate endogenous and dynamic panel data set
-and apply *PGMM*. When encountering a dynamic panel data set, we
-recommend using a Jackknife bias correction, as proposed by Dhaene and
-Jochmans ([2015](https://doi.org/10.1093/restud/rdv007)).
+The next example uses an endogenous panel and *PGMM*. For dynamic
+panels, we recommend the split-panel jackknife bias correction of Dhaene
+and Jochmans ([2015](https://doi.org/10.1093/restud/rdv007)).
 
 ``` r
 # Generate a panel where the predictors X correlate with the cross-sectional innovation,
 # but can be instrumented with q = 2 variables in Z. Furthermore, include GARCH(1,1)
-# innovations, and specific group sizes
+# innovations and specific group sizes
 sim_endo <- sim_DGP(
   N = 20, n_periods = 200, p = 2, n_groups = 3, group_proportions = c(0.3, 0.3, 0.4),
   error_spec = "GARCH", q = 2
@@ -284,24 +257,26 @@ summary(estim_endo)
 #> Multiple R-squared: 0.87079, Adjusted R-squared: 0.8701
 ```
 
-> \[!TIP\] `pagfl()` lets you select a minimum group size, adjust the
-> efficiency vs. accuracy trade-off of the iterative estimation
-> algorithm, and modify a list of further settings. Visit the
-> documentation `?pagfl()` for more information.
+> \[!TIP\] See `?pagfl` for the minimum group size and other settings.
 
 ## FUSE-TIME
 
-The package also includes the functions `sim_tv_DGP()` and
-`fuse_time()`, which generate and estimate grouped panel data models
-with smoothly time-varying coefficients $\beta_i (t/T)$. As detailed in
-Haimerl et al. ([2025](https://doi.org/10.48550/arXiv.2503.23165)), the
-functional coefficients admit to the group structure
+The functions `sim_tv_DGP()` and `fuse_time()` simulate and estimate
+panels with smoothly time-varying coefficients $\beta_i (t/T)$. As in
+Haimerl et al. (2026), the coefficients follow the group structure
 
 $$\beta_{i} (t/T) = \sum_{k = 1}^K \alpha_k (t/T) \mathbb{1} \{i \in G_k \}.$$
 
-The time-varying coefficients are estimated using polynomial B-spline
-functions, yielding a penalized sieve estimator (*PSE*) (see [Haimerl et
-al., 2025](https://doi.org/10.48550/arXiv.2503.23165), sec. 2).
+FUSE-TIME uses polynomial B-splines and a fusion penalty to obtain a
+penalised sieve estimator (*PSE*) (Haimerl et al., 2026, sec. 2.2, eqs.
+2.4–2.6). The package returns post-Lasso coefficient estimates obtained
+by refitting the estimated groups (sec. 2.2).
+
+The argument `M` counts interior knots, denoted by $M^*$ in the paper;
+the basis has $M+d+1$ functions. The default knot heuristic follows
+Section 4.1, and the information criterion follows Section 3.3, equation
+(3.1). Dynamic models can retain Nickell bias; the package does not
+apply a time-varying bias correction (Section 3.2).
 
 ``` r
 # Simulate a time-varying panel with a trend and a group pattern
@@ -354,28 +329,28 @@ summary(tv_estim)
     $(\hat{g}_1, \dots, \hat{g}_N)$, where $\hat{g}_i = k$ if $i$ is
     assigned to group $k$.
 4.  `residuals`: A vector of residuals of the demeaned model.
-5.  `fitted`: A vector of fitted values of the demeaned model.
+5.  `fitted`: A vector of fitted values on the original outcome scale,
+    including the unit means removed by the within transformation.
 6.  `args`: A list of additional arguments.
 7.  `IC`: A `list` containing (i) the value of the IC, (ii) the employed
-    tuning parameter $\lambda$, and (iii) the mean squared error.
+    tuning parameter $\lambda$, (iii) the mean squared error, and (iv)
+    `lambda_grid`, a table of the information criterion, mean squared
+    error and number of groups for each candidate penalty value.
 8.  `convergence`: A `list` containing (i) a logical variable indicating
     if convergence was achieved and (ii) the number of executed *ADMM*
     algorithm iterations.
 9.  `call`: The function call.
 
-> \[!TIP\] Again, `fusetime` objects support generic `summary()`,
-> `fitted()`, `resid()`, `df.residual`, `formula`, and `coef()`
-> functions.
+> \[!TIP\] `fusetime` objects support `summary()`, `fitted()`,
+> `resid()`, `df.residual()`, `formula()`, and `coef()`.
 
-In empirical settings, unbalanced panel datasets are common;
-nevertheless, time-varying coefficient functions remain identifiable
-(see Haimerl et al. [2025](https://doi.org/10.48550/arXiv.2503.23165),
-Appendix D). The spline functions simply interpolate missing time
-periods, and the group structure compensates for missing observations in
-any individual cross-sectional unit. However, when using unbalanced
-datasets, it is required to provide explicit indicator variables that
-declare the cross-sectional individual and time period each observation
-belongs to.
+Unbalanced panels are common in applications. FUSE-TIME accommodates
+missing observations through spline interpolation and pooling within
+groups (Haimerl et al., 2026, Supplement S4.3). Identification still
+requires sufficient information in the observed design. Unbalanced
+panels require variables identifying the unit and time period of each
+observation; group-specific curves are reported only between each
+group’s earliest and latest observations.
 
 Let’s delete 30% of observations, add indicator variables, and run
 `fuse_time()` again.
@@ -419,18 +394,13 @@ summary(tv_estim_unbalanced)
 
 ![](man/figures/README-unnamed-chunk-9-1.png)<!-- -->
 
-> \[!TIP\] `fuse_time()` lets you specify a lot more optionalities than
-> shown here. For example, it is possible to adjust the polynomial
-> degree and the number of interior knots in the spline basis system, or
-> estimate a panel data model with a mix of time-varying and
-> time-constant coefficients. See `?fuse_time()` for details.
+> \[!TIP\] See `?fuse_time` for spline settings and models combining
+> time-varying and time-constant coefficients.
 
 ## Observing a Group Structure
 
-It may occur that the group structure is known and does not need to be
-estimated. In such instances, `grouped_plm()` and `grouped_tv_plm()`
-make it easy to estimate a (time-varying) linear panel data model given
-an observed grouping.
+If group membership is known, `grouped_plm()` and `grouped_tv_plm()`
+estimate static and time-varying panel models using those groups.
 
 ``` r
 groups <- sim$groups
@@ -463,8 +433,10 @@ summary(estim_oracle)
 #> Multiple R-squared: 0.72236, Adjusted R-squared: 0.7204
 ```
 
-Besides not estimating the group structure, `grouped_plm()`
-(`grouped_tv_plm()`) behaves identically to `pagfl()` (`fuse_time()`).
+`grouped_plm()` and `grouped_tv_plm()` estimate coefficients for the
+supplied groups; `pagfl()` and `fuse_time()` estimate the groups as
+well. The known-group estimators therefore omit the fusion penalty and
+its tuning and convergence arguments.
 
 ## References
 
@@ -473,10 +445,10 @@ fixed-effect models. *The Review of Economic Studies*, 82(3), 991-1030.
 DOI:
 [doi.org/10.1093/restud/rdv007](https://doi.org/10.1093/restud/rdv007)
 
-Haimerl, P., Smeekes, S., & Wilms, I. (2025). Estimation of latent group
-structures in time-varying panel data models. *arXiv preprint
-arXiv:2503.23165*. DOI:
-[doi.org/10.48550/arXiv.2503.23165](https://doi.org/10.48550/arXiv.2503.23165)
+Haimerl, P., Smeekes, S., & Wilms, I. (2026). Estimation of latent group
+structures in time-varying panel data models. *The Econometrics
+Journal*. DOI:
+[doi.org/10.1093/ectj/utag034](https://doi.org/10.1093/ectj/utag034)
 
 Mehrabani, A. (2023). Estimation and identification of latent group
 structures in panel data. *Journal of Econometrics*, 235(2), 1464-1482.

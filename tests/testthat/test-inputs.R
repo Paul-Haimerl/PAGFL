@@ -113,6 +113,21 @@ test_that("fuse_time inputs", {
   expect_error(fuse_time(y ~ 1, data = data, index = c("i", "t"), lambda = 1, verbose = F, const_coef = "a"))
   # Force only one group with const coef
   expect_no_error(fuse_time(y ~ 1 + a, data = data, index = c("i", "t"), lambda = 1e4, verbose = F, const_coef = "a"))
+  # Global_coef not in the formula
+  expect_error(fuse_time(y ~ 1, data = data, index = c("i", "t"), lambda = 1, verbose = F, global_coef = "a"),
+               "not part of the formula")
+  # No grouped time-varying coefficient left
+  expect_error(fuse_time(y ~ 1 + a - 1, data = data, index = c("i", "t"), lambda = 1, verbose = F, global_coef = "a"))
+  # Malformed global_coef
+  expect_error(fuse_time(y ~ 1 + a, data = data, index = c("i", "t"), lambda = 1, verbose = F, global_coef = 1),
+               "character")
+  expect_error(fuse_time(y ~ 1 + a, data = data, index = c("i", "t"), lambda = 1, verbose = F, global_coef = NA_character_),
+               "NA")
+  expect_error(fuse_time(y ~ 1 + a, data = data, index = c("i", "t"), lambda = 1, verbose = F, global_coef = c("a", "a")),
+               "duplicated")
+  # Malformed const_coef is now rejected too, rather than indexing by position
+  expect_error(fuse_time(y ~ 1 + a, data = data, index = c("i", "t"), lambda = 1, verbose = F, const_coef = 1),
+               "character")
 })
 
 test_that("tv_grouped_plm inputs", {
@@ -126,4 +141,117 @@ test_that("tv_grouped_plm inputs", {
   # Wrong group vector
   groups_0_star <- c(groups_0, 1)
   expect_error(tv_grouped_plm(y ~ 1, data = data, groups = groups_0_star, n_periods = 100, verbose = F))
+})
+
+test_that("grouped_tv_plm lambda_smooth inputs", {
+  skip_on_cran()
+  sim <- readRDS(test_path("fixtures", "fuse_time_sim.rds"))
+  y <- sim$y
+  data <- as.data.frame(cbind(y = c(y)))
+  set.seed(1)
+  data$a <- stats::rnorm(length(y))
+  groups_0 <- sim$groups
+  # Invalid lambda_smooth values
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = -1, verbose = F), "lambda_smooth")
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = "a", verbose = F), "lambda_smooth")
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = c(1, 2), verbose = F), "lambda_smooth")
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = Inf, verbose = F), "lambda_smooth")
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = NA_real_, verbose = F), "lambda_smooth")
+  # The curvature penalty requires d >= 2
+  expect_error(
+    grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = 1, d = 1, verbose = F),
+    "d.*>= 2"
+  )
+  expect_no_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = 1, d = 2, verbose = F))
+  # d = 1 remains valid without the penalty
+  expect_no_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = 0, d = 1, verbose = F))
+  # Invalid scale_smooth values
+  for (s in list(NA, "yes", c(TRUE, TRUE))) {
+    expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = 1, scale_smooth = s, verbose = F), "scale_smooth")
+  }
+  # A mean square that overflows is rejected by name
+  data$a <- data$a * 1e160
+  expect_error(grouped_tv_plm(y ~ 1 + a, data = data, groups = groups_0, n_periods = 100, lambda_smooth = 1, scale_smooth = TRUE, verbose = F), "Mean square of a")
+})
+
+test_that("fuse_time lambda_smooth inputs", {
+  skip_on_cran()
+  sim <- readRDS(test_path("fixtures", "fuse_time_sim.rds"))
+  y <- sim$y
+  data <- as.data.frame(cbind(y = c(y)))
+  set.seed(1)
+  data$a <- stats::rnorm(length(y))
+  # Invalid lambda_smooth values
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = -1, verbose = F, parallel = F), "lambda_smooth")
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = "a", verbose = F, parallel = F), "lambda_smooth")
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = c(1, 2), verbose = F, parallel = F), "lambda_smooth")
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = Inf, verbose = F, parallel = F), "lambda_smooth")
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = NA_real_, verbose = F, parallel = F), "lambda_smooth")
+  # The curvature penalty requires d >= 2
+  expect_error(
+    fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = 1, d = 1, verbose = F, parallel = F),
+    "d.*>= 2"
+  )
+  expect_no_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = 1, d = 2, verbose = F, parallel = F))
+  # d = 1 remains valid without the penalty
+  expect_no_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = 0, d = 1, verbose = F, parallel = F))
+  # Invalid scale_smooth values
+  for (s in list(NA, "yes", c(TRUE, TRUE))) {
+    expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = 1, scale_smooth = s, verbose = F, parallel = F), "scale_smooth")
+  }
+  # A mean square that overflows is rejected by name
+  data$a <- data$a * 1e160
+  expect_error(fuse_time(y ~ 1 + a, data = data, n_periods = 100, lambda = 1, lambda_smooth = 1, scale_smooth = TRUE, verbose = F, parallel = F), "Mean square of a")
+})
+
+
+test_that("global_coef inputs", {
+  skip_on_cran()
+  sim <- readRDS(test_path("fixtures", "pagfl_pls_sim.rds"))
+  X <- sim$X
+  colnames(X) <- c("a", "b")
+  data <- as.data.frame(cbind(y = c(sim$y), X))
+  groups_0 <- sim$groups
+  # Not part of the formula
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F, global_coef = "zz"),
+               "not part of the formula")
+  expect_error(grouped_plm(y ~ a + b, data = data, groups = groups_0, n_periods = 150, verbose = F, global_coef = "zz"),
+               "not part of the formula")
+  # No grouped coefficient left
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F, global_coef = c("a", "b")),
+               "group-specific")
+  # Malformed global_coef
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F, global_coef = 1),
+               "character")
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F, global_coef = NA_character_),
+               "NA")
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F, global_coef = c("a", "a")),
+               "duplicated")
+  # PGMM is out of scope
+  expect_error(pagfl(y ~ a + b, data = data, n_periods = 150, lambda = 1, verbose = F,
+                     method = "PGMM", Z = X, global_coef = "a"), "PLS")
+})
+
+
+test_that("grouped_tv_plm global_coef inputs", {
+  skip_on_cran()
+  sim <- readRDS(test_path("fixtures", "fuse_time_sim.rds"))
+  # this fixture is intercept-only, so add regressors the way the other tv blocks do
+  data <- as.data.frame(cbind(y = c(sim$y)))
+  data$a <- stats::rnorm(length(sim$y))
+  data$b <- stats::rnorm(length(sim$y))
+  groups_0 <- sim$groups
+  expect_error(grouped_tv_plm(y ~ a + b, data = data, groups = groups_0, n_periods = 100,
+                              verbose = F, global_coef = "zz"), "not part of the formula")
+  # Nothing left that is both time-varying and group-specific
+  expect_error(grouped_tv_plm(y ~ a + b - 1, data = data, groups = groups_0, n_periods = 100,
+                              verbose = F, global_coef = c("a", "b")),
+               "time-varying and group-specific")
+  expect_error(grouped_tv_plm(y ~ a + b, data = data, groups = groups_0, n_periods = 100,
+                              verbose = F, global_coef = c("a", "a")), "duplicated")
+  # An NA group label used to reach the backend as an NA index and crash the session
+  groups_na <- groups_0
+  groups_na[1] <- NA
+  expect_error(grouped_tv_plm(y ~ a + b, data = data, groups = groups_na, n_periods = 100,
+                              verbose = F), "NA")
 })

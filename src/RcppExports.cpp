@@ -54,18 +54,24 @@ BEGIN_RCPP
 END_RCPP
 }
 // pagfl_routine
-Rcpp::List pagfl_routine(arma::vec& y, arma::mat& X, const std::string& method, arma::mat& Z, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const bool& bias_correc, const arma::vec& lambda_vec, const double& kappa, const double& min_group_frac, const unsigned int& max_iter, const double& tol_convergence, const double& tol_group, const double& varrho, const double& rho, const bool& parallel, const bool& verbose);
-RcppExport SEXP _PAGFL_pagfl_routine(SEXP ySEXP, SEXP XSEXP, SEXP methodSEXP, SEXP ZSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP bias_correcSEXP, SEXP lambda_vecSEXP, SEXP kappaSEXP, SEXP min_group_fracSEXP, SEXP max_iterSEXP, SEXP tol_convergenceSEXP, SEXP tol_groupSEXP, SEXP varrhoSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP) {
+Rcpp::List pagfl_routine(arma::vec& y, arma::mat& X, arma::mat& X_global, arma::mat& X_ind, const std::string& method, arma::mat& Z, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_global, const unsigned int& p_ind, const Rcpp::CharacterVector& ind_names, const Rcpp::CharacterVector& i_labels, const bool& bias_correc, const arma::vec& lambda_vec, const double& kappa, const double& min_group_frac, const unsigned int& max_iter, const double& tol_convergence, const double& tol_group, const double& varrho, const double& rho, const bool& parallel, const bool& verbose, const bool compact);
+RcppExport SEXP _PAGFL_pagfl_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_globalSEXP, SEXP X_indSEXP, SEXP methodSEXP, SEXP ZSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_globalSEXP, SEXP p_indSEXP, SEXP ind_namesSEXP, SEXP i_labelsSEXP, SEXP bias_correcSEXP, SEXP lambda_vecSEXP, SEXP kappaSEXP, SEXP min_group_fracSEXP, SEXP max_iterSEXP, SEXP tol_convergenceSEXP, SEXP tol_groupSEXP, SEXP varrhoSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP, SEXP compactSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec& >::type y(ySEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global(X_globalSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind(X_indSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type method(methodSEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type Z(ZSEXP);
     Rcpp::traits::input_parameter< arma::uvec& >::type i_index(i_indexSEXP);
     Rcpp::traits::input_parameter< const arma::uvec& >::type t_index(t_indexSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type N(NSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global(p_globalSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind(p_indSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type ind_names(ind_namesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type i_labels(i_labelsSEXP);
     Rcpp::traits::input_parameter< const bool& >::type bias_correc(bias_correcSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type lambda_vec(lambda_vecSEXP);
     Rcpp::traits::input_parameter< const double& >::type kappa(kappaSEXP);
@@ -77,25 +83,36 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const double& >::type rho(rhoSEXP);
     Rcpp::traits::input_parameter< const bool& >::type parallel(parallelSEXP);
     Rcpp::traits::input_parameter< const bool& >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(pagfl_routine(y, X, method, Z, i_index, t_index, N, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose));
+    Rcpp::traits::input_parameter< const bool >::type compact(compactSEXP);
+    rcpp_result_gen = Rcpp::wrap(pagfl_routine(y, X, X_global, X_ind, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, compact));
     return rcpp_result_gen;
 END_RCPP
 }
 // fuse_time_routine
-Rcpp::List fuse_time_routine(arma::vec& y, arma::mat& X, arma::mat& X_const, const unsigned int& d, const unsigned int& M, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_const, const arma::vec& lambda_vec, const double& kappa, const double& min_group_frac, const unsigned int& max_iter, const double& tol_convergence, const double& tol_group, const double& varrho, const double& rho, const bool& parallel, const bool& verbose);
-RcppExport SEXP _PAGFL_fuse_time_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_constSEXP, SEXP dSEXP, SEXP MSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_constSEXP, SEXP lambda_vecSEXP, SEXP kappaSEXP, SEXP min_group_fracSEXP, SEXP max_iterSEXP, SEXP tol_convergenceSEXP, SEXP tol_groupSEXP, SEXP varrhoSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP) {
+Rcpp::List fuse_time_routine(arma::vec& y, arma::mat& X, arma::mat& X_const, arma::mat& X_global, arma::mat& X_global_const, arma::mat& X_ind, arma::mat& X_ind_const, const unsigned int& d, const unsigned int& M, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_const, const unsigned int& p_global, const unsigned int& p_global_const, const unsigned int& p_ind, const unsigned int& p_ind_const, const Rcpp::CharacterVector& ind_names, const Rcpp::CharacterVector& i_labels, const arma::vec& lambda_vec, const double& kappa, const double& min_group_frac, const unsigned int& max_iter, const double& tol_convergence, const double& tol_group, const double& varrho, const double& rho, const bool& parallel, const bool& verbose, const arma::mat& penalty_mat, const arma::mat& penalty_mat_global, const arma::mat& penalty_mat_ind, const bool compact);
+RcppExport SEXP _PAGFL_fuse_time_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_constSEXP, SEXP X_globalSEXP, SEXP X_global_constSEXP, SEXP X_indSEXP, SEXP X_ind_constSEXP, SEXP dSEXP, SEXP MSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_constSEXP, SEXP p_globalSEXP, SEXP p_global_constSEXP, SEXP p_indSEXP, SEXP p_ind_constSEXP, SEXP ind_namesSEXP, SEXP i_labelsSEXP, SEXP lambda_vecSEXP, SEXP kappaSEXP, SEXP min_group_fracSEXP, SEXP max_iterSEXP, SEXP tol_convergenceSEXP, SEXP tol_groupSEXP, SEXP varrhoSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP, SEXP penalty_matSEXP, SEXP penalty_mat_globalSEXP, SEXP penalty_mat_indSEXP, SEXP compactSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec& >::type y(ySEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X_const(X_constSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global(X_globalSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global_const(X_global_constSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind(X_indSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind_const(X_ind_constSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type d(dSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type M(MSEXP);
     Rcpp::traits::input_parameter< arma::uvec& >::type i_index(i_indexSEXP);
     Rcpp::traits::input_parameter< const arma::uvec& >::type t_index(t_indexSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type N(NSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type p_const(p_constSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global(p_globalSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global_const(p_global_constSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind(p_indSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind_const(p_ind_constSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type ind_names(ind_namesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type i_labels(i_labelsSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type lambda_vec(lambda_vecSEXP);
     Rcpp::traits::input_parameter< const double& >::type kappa(kappaSEXP);
     Rcpp::traits::input_parameter< const double& >::type min_group_frac(min_group_fracSEXP);
@@ -106,7 +123,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const double& >::type rho(rhoSEXP);
     Rcpp::traits::input_parameter< const bool& >::type parallel(parallelSEXP);
     Rcpp::traits::input_parameter< const bool& >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(fuse_time_routine(y, X, X_const, d, M, i_index, t_index, N, p_const, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose));
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat(penalty_matSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat_global(penalty_mat_globalSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat_ind(penalty_mat_indSEXP);
+    Rcpp::traits::input_parameter< const bool >::type compact(compactSEXP);
+    rcpp_result_gen = Rcpp::wrap(fuse_time_routine(y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, lambda_vec, kappa, min_group_frac, max_iter, tol_convergence, tol_group, varrho, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind, compact));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -171,14 +192,18 @@ BEGIN_RCPP
 END_RCPP
 }
 // tv_pagfl_oracle_routine
-Rcpp::List tv_pagfl_oracle_routine(arma::vec& y, arma::mat& X, arma::mat& X_const, const unsigned int& d, const arma::uvec& groups, const unsigned int& M, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_const, const double& rho, const bool& parallel);
-RcppExport SEXP _PAGFL_tv_pagfl_oracle_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_constSEXP, SEXP dSEXP, SEXP groupsSEXP, SEXP MSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_constSEXP, SEXP rhoSEXP, SEXP parallelSEXP) {
+Rcpp::List tv_pagfl_oracle_routine(arma::vec& y, arma::mat& X, arma::mat& X_const, arma::mat& X_global, arma::mat& X_global_const, arma::mat& X_ind, arma::mat& X_ind_const, const unsigned int& d, const arma::uvec& groups, const unsigned int& M, arma::uvec& i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_const, const unsigned int& p_global, const unsigned int& p_global_const, const unsigned int& p_ind, const unsigned int& p_ind_const, const Rcpp::CharacterVector& ind_names, const Rcpp::CharacterVector& i_labels, const double& rho, const bool& parallel, const bool& verbose, const arma::mat& penalty_mat, const arma::mat& penalty_mat_global, const arma::mat& penalty_mat_ind);
+RcppExport SEXP _PAGFL_tv_pagfl_oracle_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_constSEXP, SEXP X_globalSEXP, SEXP X_global_constSEXP, SEXP X_indSEXP, SEXP X_ind_constSEXP, SEXP dSEXP, SEXP groupsSEXP, SEXP MSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_constSEXP, SEXP p_globalSEXP, SEXP p_global_constSEXP, SEXP p_indSEXP, SEXP p_ind_constSEXP, SEXP ind_namesSEXP, SEXP i_labelsSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP, SEXP penalty_matSEXP, SEXP penalty_mat_globalSEXP, SEXP penalty_mat_indSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec& >::type y(ySEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X_const(X_constSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global(X_globalSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global_const(X_global_constSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind(X_indSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind_const(X_ind_constSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type d(dSEXP);
     Rcpp::traits::input_parameter< const arma::uvec& >::type groups(groupsSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type M(MSEXP);
@@ -186,30 +211,47 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::uvec& >::type t_index(t_indexSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type N(NSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type p_const(p_constSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global(p_globalSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global_const(p_global_constSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind(p_indSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind_const(p_ind_constSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type ind_names(ind_namesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type i_labels(i_labelsSEXP);
     Rcpp::traits::input_parameter< const double& >::type rho(rhoSEXP);
     Rcpp::traits::input_parameter< const bool& >::type parallel(parallelSEXP);
-    rcpp_result_gen = Rcpp::wrap(tv_pagfl_oracle_routine(y, X, X_const, d, groups, M, i_index, t_index, N, p_const, rho, parallel));
+    Rcpp::traits::input_parameter< const bool& >::type verbose(verboseSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat(penalty_matSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat_global(penalty_mat_globalSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type penalty_mat_ind(penalty_mat_indSEXP);
+    rcpp_result_gen = Rcpp::wrap(tv_pagfl_oracle_routine(y, X, X_const, X_global, X_global_const, X_ind, X_ind_const, d, groups, M, i_index, t_index, N, p_const, p_global, p_global_const, p_ind, p_ind_const, ind_names, i_labels, rho, parallel, verbose, penalty_mat, penalty_mat_global, penalty_mat_ind));
     return rcpp_result_gen;
 END_RCPP
 }
 // pagfl_oracle_routine
-Rcpp::List pagfl_oracle_routine(arma::vec& y, arma::mat& X, const arma::uvec& groups, const std::string& method, arma::mat& Z, arma::uvec i_index, const arma::uvec& t_index, const unsigned int& N, const bool& bias_correc, const double& rho, const bool& parallel);
-RcppExport SEXP _PAGFL_pagfl_oracle_routine(SEXP ySEXP, SEXP XSEXP, SEXP groupsSEXP, SEXP methodSEXP, SEXP ZSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP bias_correcSEXP, SEXP rhoSEXP, SEXP parallelSEXP) {
+Rcpp::List pagfl_oracle_routine(arma::vec& y, arma::mat& X, arma::mat& X_global, arma::mat& X_ind, const arma::uvec& groups, const std::string& method, arma::mat& Z, arma::uvec i_index, const arma::uvec& t_index, const unsigned int& N, const unsigned int& p_global, const unsigned int& p_ind, const Rcpp::CharacterVector& ind_names, const Rcpp::CharacterVector& i_labels, const bool& bias_correc, const double& rho, const bool& parallel, const bool& verbose);
+RcppExport SEXP _PAGFL_pagfl_oracle_routine(SEXP ySEXP, SEXP XSEXP, SEXP X_globalSEXP, SEXP X_indSEXP, SEXP groupsSEXP, SEXP methodSEXP, SEXP ZSEXP, SEXP i_indexSEXP, SEXP t_indexSEXP, SEXP NSEXP, SEXP p_globalSEXP, SEXP p_indSEXP, SEXP ind_namesSEXP, SEXP i_labelsSEXP, SEXP bias_correcSEXP, SEXP rhoSEXP, SEXP parallelSEXP, SEXP verboseSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec& >::type y(ySEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_global(X_globalSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type X_ind(X_indSEXP);
     Rcpp::traits::input_parameter< const arma::uvec& >::type groups(groupsSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type method(methodSEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type Z(ZSEXP);
     Rcpp::traits::input_parameter< arma::uvec >::type i_index(i_indexSEXP);
     Rcpp::traits::input_parameter< const arma::uvec& >::type t_index(t_indexSEXP);
     Rcpp::traits::input_parameter< const unsigned int& >::type N(NSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_global(p_globalSEXP);
+    Rcpp::traits::input_parameter< const unsigned int& >::type p_ind(p_indSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type ind_names(ind_namesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type i_labels(i_labelsSEXP);
     Rcpp::traits::input_parameter< const bool& >::type bias_correc(bias_correcSEXP);
     Rcpp::traits::input_parameter< const double& >::type rho(rhoSEXP);
     Rcpp::traits::input_parameter< const bool& >::type parallel(parallelSEXP);
-    rcpp_result_gen = Rcpp::wrap(pagfl_oracle_routine(y, X, groups, method, Z, i_index, t_index, N, bias_correc, rho, parallel));
+    Rcpp::traits::input_parameter< const bool& >::type verbose(verboseSEXP);
+    rcpp_result_gen = Rcpp::wrap(pagfl_oracle_routine(y, X, X_global, X_ind, groups, method, Z, i_index, t_index, N, p_global, p_ind, ind_names, i_labels, bias_correc, rho, parallel, verbose));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -218,14 +260,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_PAGFL_bspline_system", (DL_FUNC) &_PAGFL_bspline_system, 4},
     {"_PAGFL_demeanIndVec", (DL_FUNC) &_PAGFL_demeanIndVec, 3},
     {"_PAGFL_buildDiagX_block_dense", (DL_FUNC) &_PAGFL_buildDiagX_block_dense, 4},
-    {"_PAGFL_pagfl_routine", (DL_FUNC) &_PAGFL_pagfl_routine, 18},
-    {"_PAGFL_fuse_time_routine", (DL_FUNC) &_PAGFL_fuse_time_routine, 19},
+    {"_PAGFL_pagfl_routine", (DL_FUNC) &_PAGFL_pagfl_routine, 25},
+    {"_PAGFL_fuse_time_routine", (DL_FUNC) &_PAGFL_fuse_time_routine, 33},
     {"_PAGFL_getTVAlpha", (DL_FUNC) &_PAGFL_getTVAlpha, 5},
     {"_PAGFL_delete_missing_t", (DL_FUNC) &_PAGFL_delete_missing_t, 5},
     {"_PAGFL_fitMeasures", (DL_FUNC) &_PAGFL_fitMeasures, 6},
     {"_PAGFL_getFE", (DL_FUNC) &_PAGFL_getFE, 4},
-    {"_PAGFL_tv_pagfl_oracle_routine", (DL_FUNC) &_PAGFL_tv_pagfl_oracle_routine, 12},
-    {"_PAGFL_pagfl_oracle_routine", (DL_FUNC) &_PAGFL_pagfl_oracle_routine, 11},
+    {"_PAGFL_tv_pagfl_oracle_routine", (DL_FUNC) &_PAGFL_tv_pagfl_oracle_routine, 26},
+    {"_PAGFL_pagfl_oracle_routine", (DL_FUNC) &_PAGFL_pagfl_oracle_routine, 18},
     {NULL, NULL, 0}
 };
 

@@ -4,5 +4,9 @@
 .Ruserdata
 .positai
 .claude
+/.codex/
+/AGENTS.md
+/CLAUDE.md
 tests/manual/baseline_*.rds
 tests/testthat/Rplots.pdf
+TODO.md

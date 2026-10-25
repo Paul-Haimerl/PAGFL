@@ -136,3 +136,38 @@ test_that("grouped_tv_plm const_coef", {
   expect_equal(colnames(estim$coefficients$const), "a")
   expect_equal(ncol(estim$coefficients$tv), 1)
 })
+
+
+test_that("grouped_plm accepts character and non-consecutive group labels", {
+  skip_on_cran()
+  sim <- readRDS(test_path("fixtures", "pagfl_pls_sim.rds"))
+  X <- sim$X
+  colnames(X) <- c("a", "b")
+  data <- as.data.frame(cbind(y = c(sim$y), X))
+  ref <- grouped_plm(y ~ a + b, data = data, groups = sim$groups, n_periods = 150)
+  # `groups` is documented as numerical OR character and its labels carry no order
+  # information, so every relabelling of the same partition must give the same fit.
+  # Only the row order of `coefficients` may change, following the factor levels
+  for (g in list(c(1, 3, 7)[sim$groups], c("north", "south", "east")[sim$groups])) {
+    estim <- grouped_plm(y ~ a + b, data = data, groups = g, n_periods = 150)
+    expect_equal(estim$groups$n_groups, 3)
+    expect_equal(dim(estim$coefficients), c(3L, 2L))
+    # label-free quantities are invariant
+    expect_equal(estim$residuals, ref$residuals)
+    expect_equal(estim$fitted, ref$fitted)
+    expect_equal(estim$IC$IC, ref$IC$IC)
+    # coefficients agree once the factor-level permutation is undone. perm[k] is the row
+    # the relabelled fit gives to the units that ref put in row k
+    perm <- as.integer(factor(g))[match(seq_len(3), sim$groups)]
+    expect_equal(estim$coefficients[perm, ], ref$coefficients, ignore_attr = TRUE)
+    # coef() maps units to their own group's row, whatever the labels look like
+    cf <- coef(estim)
+    expect_equal(dim(cf), c(20L, 2L))
+    expect_false(anyNA(cf))
+    expect_equal(cf, coef(ref), ignore_attr = TRUE)
+  }
+  # An NA label used to reach the backend as an NA index and segfault the session
+  g_na <- sim$groups
+  g_na[1] <- NA
+  expect_error(grouped_plm(y ~ a + b, data = data, groups = g_na, n_periods = 150), "NA")
+})

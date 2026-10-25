@@ -1,44 +1,44 @@
 #' Simulate a Time-varying Panel With a Group Structure in the Slope Coefficients
 #'
-#' @description Construct a time-varying panel data set subject to a group structure in the slope coefficients with optional \eqn{AR(1)} innovations.
+#' @description Simulate a time-varying panel with group-specific slope coefficients and optional \eqn{AR(1)} innovations.
 #'
-#' @param N the number of cross-sectional units. Default is 50.
-#' @param n_periods the number of simulated time periods \eqn{T}. Default is 40.
-#' @param intercept logical. If \code{TRUE}, a time-varying intercept is generated. Default is \code{TRUE}.
-#' @param p the number of simulated explanatory variables. Default is 1.
-#' @param n_groups the number of groups \eqn{K}. Default is 3.
-#' @param d the polynomial degree used to construct the time-varying coefficients. Default is 3.
-#' @param group_proportions a numeric vector of length \code{n_groups} indicating the size of each group as a fraction of \eqn{N}. If \code{NULL}, all groups are of size \eqn{N / K}. Default is \code{NULL}.
-#' @param error_spec options include
+#' @param N The number of cross-sectional units. Default is 50.
+#' @param n_periods The number of simulated time periods \eqn{T}. Default is 40.
+#' @param intercept Logical. If \code{TRUE}, a time-varying intercept is generated. Default is \code{TRUE}.
+#' @param p The total number of coefficient functions, including the optional intercept and lagged outcome. When both options are enabled, use \eqn{p \geq 3} (see Details). Default is 1.
+#' @param n_groups The number of groups \eqn{K}. Default is 3.
+#' @param d The polynomial degree used to construct the time-varying coefficients. Default is 3.
+#' @param group_proportions A numeric vector of length \code{n_groups} indicating the size of each group as a fraction of \eqn{N}. If \code{NULL}, groups are as equal in size as possible. Default is \code{NULL}.
+#' @param error_spec Error specification. Options are
 #' \describe{
 #' \item{\code{"iid"}}{for \eqn{iid} errors.}
 #' \item{\code{"AR"}}{for an \eqn{AR(1)} error process with an autoregressive coefficient of 0.5.}
 #' }
 #' Default is \code{"iid"}.
-#' @param dynamic logical. If \code{TRUE}, the panel includes one stationary autoregressive lag of \eqn{y_{it}} as a regressor. Default is \code{FALSE}.
-#' @param locations a \eqn{p \times K} matrix of location parameters of a logistic distribution function used to construct the time-varying coefficients. If left empty, the location parameters are drawn randomly. Default is \code{NULL}.
-#' @param scales a \eqn{p \times K} matrix of scale parameters of a logistic distribution function used to construct the time-varying coefficients. If left empty, the scale parameters are drawn randomly. Default is \code{NULL}.
-#' @param polynomial_coef a \eqn{p \times d \times K} array of coefficients for the polynomials used to construct the time-varying coefficients. If left empty, the polynomial coefficients are drawn randomly. Default is \code{NULL}.
-#' @param sd_error standard deviation of the cross-sectional errors. Default is 1.
+#' @param dynamic Logical. If \code{TRUE}, the panel includes the lagged outcome as a regressor. Default is \code{FALSE}.
+#' @param locations A \eqn{p \times K} matrix of location parameters of a logistic distribution function used to construct the time-varying coefficients. If left empty, the location parameters are drawn randomly. Default is \code{NULL}.
+#' @param scales A \eqn{p \times K} matrix of scale parameters of a logistic distribution function used to construct the time-varying coefficients. If left empty, the scale parameters are drawn randomly. Default is \code{NULL}.
+#' @param polynomial_coef A \eqn{p \times d \times K} array of coefficients for the polynomials used to construct the time-varying coefficients. If left empty, the polynomial coefficients are drawn randomly. Default is \code{NULL}.
+#' @param sd_error Standard deviation of the error innovations. Default is 1.
 #'
 #' @details
-#' The scalar dependent variable \eqn{y_{it}} is generated according to the time-varying panel data model
+#' With both \code{dynamic = TRUE} and \code{intercept = TRUE}, the current implementation requires \eqn{p \geq 3} to construct the lag and intercept columns correctly; smaller values do not give the stated model.
+#'
+#' Apart from the first observation of each unit when \code{dynamic = TRUE}, the scalar dependent variable \eqn{y_{it}} is generated according to the time-varying panel data model
 #' \deqn{y_{it} = \gamma_i + \bold{\beta}^\prime_{i} (t/T) \bold{x}_{it} + u_{it}, \quad i = 1, \dots, N, \; t = 1, \dots, T,}
 #' where \eqn{\gamma_i} is an individual fixed effect and \eqn{\bold{x}_{it}} is a \eqn{p \times 1} vector of explanatory variables.
 #' The \eqn{p \times 1} coefficient vector \eqn{\bold{\beta}_i (t/T)} follows the group pattern
 #' \deqn{\bold{\beta}_i \left( \frac{t}{T} \right) = \sum_{k = 1}^K \bold{\alpha}_k \left( \frac{t}{T} \right) \bold{1} \{i \in G_k \},}
 #' with \eqn{\cup_{k = 1}^K G_k = \{1, \dots, N\}}, \eqn{G_k \cap G_j = \emptyset}, and \eqn{\sup_{v \in [0,1]} \| \bold{\alpha}_k(v) - \bold{\alpha}_j(v) \| \neq 0} for any \eqn{k \neq j}, \eqn{k,j = 1, \dots, K}. The total number of groups \eqn{K} is determined by \code{n_groups}.
 #'
-#' The predictors are simulated as:
-#' \deqn{x_{it,j} = 0.2 \gamma_i + e_{it,j}, \quad \gamma_i,e_{it,j} \sim i.i.d. N(0, 1), \quad j = \{1, \dots, p\},}
-#' where \eqn{e_{it,j}} denotes a series of innovations. \eqn{\gamma_i} and \eqn{e_i} are independent of each other.
+#' The individual fixed effects \eqn{\gamma_i} and non-constant, non-lagged predictors are drawn independently from \eqn{N(0,1)}. The optional intercept is one, and the lagged outcome is constructed from the simulated responses.
 #'
-#' The errors \eqn{u_{it}} feature an \eqn{iid} standard normal distribution.
+#' With \code{error_spec = "iid"}, the errors \eqn{u_{it}} are independent normal draws with standard deviation \code{sd_error}. With \code{error_spec = "AR"}, they follow an \eqn{AR(1)} process with coefficient 0.5 and innovations of the same standard deviation.
 #'
-#' In case \code{locations = NULL}, the location parameters are drawn from \eqn{\sim Unif[0.3, 0.9]}.
-#' In case \code{scales = NULL}, the scale parameters are drawn from \eqn{\sim Unif[0.01, 0.09]}.
-#' In case \code{polynomial_coef = NULL}, the polynomial coefficients are drawn from \eqn{\sim Unif[-20, 20]} and normalized so that all coefficients of one polynomial sum up to 1.
-#' The final coefficient function follows as \eqn{\bold{\alpha}_k (t/T) = 3 * F(t/T, location, scale) + \sum_{j=1}^d a_j (t/T)^j}, where \eqn{F(\cdot, location, scale)} denotes a cumulative logistic distribution function and \eqn{a_j} reflects a polynomial coefficient.
+#' If \code{locations = NULL}, the location parameters are drawn from \eqn{\sim Unif[0.3, 0.9]}.
+#' If \code{scales = NULL}, the scale parameters are drawn from \eqn{\sim Unif[0.01, 0.09]}.
+#' If \code{polynomial_coef = NULL}, the polynomial coefficients are drawn from \eqn{Unif[-20, 20]} and shifted so that the coefficients of each polynomial sum to 1.
+#' Before any dynamic rescaling, each coefficient function is \eqn{\alpha_{k,l}(t/T) = 3 F(t/T, location_{k,l}, scale_{k,l}) + \sum_{j=1}^d a_{j,k,l} (t/T)^j}, where \eqn{F} is the logistic distribution function. If \code{dynamic = TRUE}, the first coefficient function in each group is divided by its maximum absolute value plus \eqn{10^{-4}}.
 #'
 #' @examples
 #' # Simulate a time-varying panel subject to a time trend and a group structure
@@ -55,9 +55,9 @@
 #' \item{\code{alpha}}{a \eqn{T \times p \times K} array of group-specific time-varying parameters.}
 #' \item{\code{beta}}{a \eqn{T \times p \times N} array of individual time-varying parameters.}
 #' \item{\code{groups}}{a vector indicating the group memberships \eqn{(g_1, \dots, g_N)}, where \eqn{g_i = k} if \eqn{i \in} group \eqn{k}.}
-#' \item{\code{y}}{a \eqn{NT \times 1} vector of the dependent variable, with \eqn{\bold{y}=( \bold{y}_1, \dots, \bold{y}_N)^\prime}, \eqn{\bold{y}_i = (y_{i1}, \dots, y_{iT})^\prime} and the scalar \eqn{y_{it}}.}
-#' \item{\code{X}}{a \eqn{NT \times p} matrix of explanatory variables, with \eqn{\bold{X}=(\bold{X}_1^\prime, \dots, \bold{X}_N^\prime)^\prime}, \eqn{\bold{X}_i = (\bold{x}_{i1}, \dots, \bold{x}_{iT})^\prime} and the \eqn{p \times 1} vector \eqn{\bold{x}_{it}}.}
-#' \item{\code{data}}{a \eqn{NT \times (p + 1)} data.frame of the outcome and the explanatory variables.}
+#' \item{\code{y}}{a vector of \eqn{NT} outcomes, ordered by unit and then time.}
+#' \item{\code{X}}{a matrix of explanatory variables, ordered by unit and then time.}
+#' \item{\code{data}}{a data.frame containing the outcome and explanatory variables in the same order.}
 #' @export
 sim_tv_DGP <- function(N = 50, n_periods = 40, intercept = TRUE, p = 1, n_groups = 3, d = 3, dynamic = FALSE, group_proportions = NULL, error_spec = "iid", locations = NULL, scales = NULL, polynomial_coef = NULL, sd_error = 1) {
   #------------------------------#
