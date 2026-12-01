@@ -255,3 +255,39 @@ test_that("grouped_tv_plm global_coef inputs", {
   expect_error(grouped_tv_plm(y ~ a + b, data = data, groups = groups_na, n_periods = 100,
                               verbose = F), "NA")
 })
+
+test_that("index takes precedence over n_periods for unbalanced panels", {
+  set.seed(1)
+  sim <- sim_DGP(N = 8, n_periods = 40, p = 2, n_groups = 2)
+  data <- cbind(y = c(sim$y), sim$X, i = rep(1:8, each = 40), t = rep(1:40, 8))
+  data[20, 1] <- NA
+  data[60, 2] <- NA
+
+  for (estimator in c("pagfl", "fuse_time", "grouped_plm", "grouped_tv_plm")) {
+    args <- list(formula = y ~ ., data = data, index = c("i", "t"), verbose = FALSE, parallel = FALSE)
+    if (estimator %in% c("pagfl", "fuse_time")) args$lambda <- 0.5
+    if (estimator %in% c("grouped_plm", "grouped_tv_plm")) args$groups <- sim$groups
+    if (estimator %in% c("fuse_time", "grouped_tv_plm")) args$M <- 1
+    reference <- do.call(estimator, args)
+    expect_equal(nrow(reference$model), nrow(data) - 2L)
+
+    args$n_periods <- 40
+    args$verbose <- TRUE
+    expect_warning(with_n <- do.call(estimator, args),
+                   "Both index variables and `n_periods` are supplied. `n_periods` is ignored")
+    fields <- c("coefficients", "fitted", "model", "args", "IC", "groups")
+    expect_equal(with_n[fields], reference[fields], info = estimator)
+
+    args$n_periods <- 41
+    args$verbose <- FALSE
+    expect_no_warning(with_n <- do.call(estimator, args))
+    expect_equal(with_n[fields], reference[fields], info = estimator)
+
+    args$index <- NULL
+    expect_error(do.call(estimator, args), "supply cross-sectional and temporal index variables")
+    args$index <- c("missing", "t")
+    expect_error(do.call(estimator, args), "is not part of `data`")
+    args$index <- "i"
+    expect_error(do.call(estimator, args), "two strings")
+  }
+})

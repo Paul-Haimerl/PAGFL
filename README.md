@@ -42,7 +42,9 @@ library(PAGFL)
 
 The stable version (1.1.4) is available on CRAN:
 
-    install.packages("PAGFL")
+``` r
+install.packages("PAGFL")
+```
 
 ## Data
 
@@ -63,11 +65,12 @@ vector of explanatory variables, and $\gamma_i$ reflects an individual
 fixed effect. The $p$-dimensional vector of slope coefficients
 $\beta_i^0$ follows the (latent) group structure
 
-$$\beta_{i} = \sum_{k = 1}^K \alpha_k 1 \{i \in G_k \},$$
+$$\beta_{i}^0 = \sum_{k = 1}^K \alpha_k^0 \mathbb{1} \{i \in G_k \},$$
 
 with $\cup_{k = 1}^K G_k = \{1, \dots, N \}$, and
-$G_k \cap G_j = \emptyset$ as well as $\| \alpha_k - \alpha_j \| \neq 0$
-for any $k \neq j$, $k,j = 1, \dots, K$ (see Mehrabani
+$G_k \cap G_j = \emptyset$ as well as
+$\| \alpha_k^0 - \alpha_j^0 \| \neq 0$ for any $k \neq j$,
+$k,j = 1, \dots, K$ (see Mehrabani
 [2023](https://doi.org/10.1016/j.jeconom.2022.12.002), sec. 2).
 
 `sim_DGP()` also nests, among others, all DGPs employed in the
@@ -81,11 +84,11 @@ variables, the number of time periods, and a penalisation parameter
 $\lambda$.
 
 ``` r
-estim <- pagfl(y ~ ., data = data, n_periods = 150, lambda = 20, verbose = F)
+estim <- pagfl(y ~ ., data = data, n_periods = 150, lambda = 20, verbose = FALSE)
 summary(estim)
 #> Call:
 #> pagfl(formula = y ~ ., data = data, n_periods = 150, lambda = 20, 
-#>     verbose = F)
+#>     verbose = FALSE)
 #> 
 #> Balanced panel: N = 20, T = 150, obs = 3000
 #> 
@@ -114,7 +117,7 @@ summary(estim)
 #> Multiple R-squared: 0.65845, Adjusted R-squared: 0.65605
 ```
 
-`pagfl()` returns an object of type `pagfl`, which holds
+`pagfl()` returns an object of class `pagfl`, which holds
 
 1.  `model`: A `data.frame` containing the dependent and explanatory
     variables as well as individual and time indices (if provided).
@@ -136,19 +139,19 @@ summary(estim)
     algorithm iterations.
 9.  `call`: The function call.
 
-> \[!TIP\] `pagfl` objects support a variety of useful generic functions
-> like `summary()`, `fitted()`, `resid()`, `df.residual`, `formula`, and
+> [!TIP]
+> `pagfl` objects support a variety of useful generic functions like
+> `summary()`, `fitted()`, `resid()`, `df.residual()`, `formula()`, and
 > `coef()`.
 
 ``` r
 estim_fit <- fitted(estim)
 ```
 
-![](man/figures/README-unnamed-chunk-5-1.png)<!-- -->
-
-> \[!IMPORTANT\] Selecting a $\lambda$ value a priori can be tricky. For
-> instance, it seems like `lambda = 20` is too high since the number of
-> groups $K$ is underestimated.
+> [!IMPORTANT]
+> Selecting a $\lambda$ value a priori can be tricky. For instance, it
+> seems like `lambda = 20` is too high since the number of groups $K$ is
+> underestimated.
 
 We suggest iterating over a comprehensive range of candidate values to
 trace out the correct model. To specify a suitable grid, create a
@@ -166,11 +169,11 @@ their names in the output.
 colnames(data)[-1] <- c("a", "b")
 
 lambda_set <- exp(log(10) * seq(log10(1e-4), log10(10), length.out = 10))
-estim_set <- pagfl(y ~ a + b, data = data, n_periods = 150, lambda = lambda_set, verbose = F)
+estim_set <- pagfl(y ~ a + b, data = data, n_periods = 150, lambda = lambda_set, verbose = FALSE)
 summary(estim_set)
 #> Call:
 #> pagfl(formula = y ~ a + b, data = data, n_periods = 150, lambda = lambda_set, 
-#>     verbose = F)
+#>     verbose = FALSE)
 #> 
 #> Balanced panel: N = 20, T = 150, obs = 3000
 #> 
@@ -257,7 +260,8 @@ summary(estim_endo)
 #> Multiple R-squared: 0.87079, Adjusted R-squared: 0.8701
 ```
 
-> \[!TIP\] See `?pagfl` for the minimum group size and other settings.
+> [!TIP]
+> See `?pagfl` for the minimum group size and other settings.
 
 ## FUSE-TIME
 
@@ -285,11 +289,11 @@ n_periods <- 100
 tv_sim <- sim_tv_DGP(N = N, n_periods = n_periods, sd_error = 1, intercept = TRUE, p = 1)
 tv_data <- tv_sim$data
 
-tv_estim <- fuse_time(y ~ 1, data = tv_data, n_periods = n_periods, lambda = 5, verbose = F)
+tv_estim <- fuse_time(y ~ 1, data = tv_data, n_periods = n_periods, lambda = 5, verbose = FALSE)
 summary(tv_estim)
 #> Call:
 #> fuse_time(formula = y ~ 1, data = tv_data, n_periods = n_periods, 
-#>     lambda = 5, verbose = F)
+#>     lambda = 5, verbose = FALSE)
 #> 
 #> Balanced panel: N = 20, T = 100, obs = 2000
 #> 
@@ -313,7 +317,7 @@ summary(tv_estim)
 #> Multiple R-squared: 0.74213, Adjusted R-squared: 0.73886
 ```
 
-![](man/figures/README-unnamed-chunk-8-1.png)<!-- -->
+<img src="man/figures/README-tv-balanced-1.png" alt="" width="80%" />
 
 `fuse_time()` returns an object of class `fusetime`, which contains
 
@@ -341,8 +345,9 @@ summary(tv_estim)
     algorithm iterations.
 9.  `call`: The function call.
 
-> \[!TIP\] `fusetime` objects support `summary()`, `fitted()`,
-> `resid()`, `df.residual()`, `formula()`, and `coef()`.
+> [!TIP]
+> `fusetime` objects support `summary()`, `fitted()`, `resid()`,
+> `df.residual()`, `formula()`, and `coef()`.
 
 Unbalanced panels are common in applications. FUSE-TIME accommodates
 missing observations through spline interpolation and pooling within
@@ -363,12 +368,12 @@ tv_data$i_index <- rep(1:N, each = n_periods)
 tv_data$t_index <- rep(1:n_periods, N)
 # Delete some observations
 tv_data <- tv_data[delete_index, ]
-# Apply the time-varying PAGFL to an unbalanced panel
-tv_estim_unbalanced <- fuse_time(y ~ 1, data = tv_data, index = c("i_index", "t_index"), lambda = 5, verbose = F)
+# Apply FUSE-TIME to an unbalanced panel
+tv_estim_unbalanced <- fuse_time(y ~ 1, data = tv_data, index = c("i_index", "t_index"), lambda = 5, verbose = FALSE)
 summary(tv_estim_unbalanced)
 #> Call:
 #> fuse_time(formula = y ~ 1, data = tv_data, index = c("i_index", 
-#>     "t_index"), lambda = 5, verbose = F)
+#>     "t_index"), lambda = 5, verbose = FALSE)
 #> 
 #> Unbalanced panel: N = 20, T = 64-75, obs = 1379
 #> 
@@ -392,10 +397,27 @@ summary(tv_estim_unbalanced)
 #> Multiple R-squared: 0.73683, Adjusted R-squared: 0.73197
 ```
 
-![](man/figures/README-unnamed-chunk-9-1.png)<!-- -->
+<img src="man/figures/README-tv-unbalanced-1.png" alt="" width="80%" />
 
-> \[!TIP\] See `?fuse_time` for spline settings and models combining
-> time-varying and time-constant coefficients.
+> [!TIP]
+> See `?fuse_time` for spline settings and models combining time-varying
+> and time-constant coefficients.
+
+## Global and Individual Coefficients
+
+Not every regressor needs a group-specific coefficient. Variables named
+in `global_coef` receive a coefficient common to all units, and
+variables named in `ind_coef` a coefficient specific to each unit.
+Neither enters the fusion penalty, so the groups are estimated from the
+remaining regressors, of which at least one is required. All four
+estimators accept both arguments (`pagfl()` and `grouped_plm()` only
+with `method = "PLS"`). In `fuse_time()` and `grouped_tv_plm()`, also
+naming a variable in `const_coef` makes its coefficient time-constant.
+
+``` r
+# x1: group-specific, x2: common to all units, x3: unit-specific
+fuse_time(y ~ x1 + x2 + x3, data = df, n_periods = 100, lambda = 5, global_coef = "x2", ind_coef = "x3")
+```
 
 ## Observing a Group Structure
 
@@ -436,7 +458,35 @@ summary(estim_oracle)
 `grouped_plm()` and `grouped_tv_plm()` estimate coefficients for the
 supplied groups; `pagfl()` and `fuse_time()` estimate the groups as
 well. The known-group estimators therefore omit the fusion penalty and
-its tuning and convergence arguments.
+its tuning and convergence arguments, but `grouped_tv_plm()` retains the
+smoothness penalty described next.
+
+## Smoothness Penalty
+
+A spline basis with many knots can overfit the coefficient curves. The
+argument `lambda_smooth` penalises their curvature and pulls them
+towards straight lines as it grows (requires `d >= 2`). It is available
+in `grouped_tv_plm()` and `fuse_time()`; `scale_smooth = TRUE` makes the
+penalty independent of the regressors’ units. Below, the time-varying
+panel from above is fitted with known groups and `M = 20` interior
+knots, first without and then with the penalty.
+
+``` r
+tv_data <- tv_sim$data
+# Without a smoothness penalty
+tv_rough <- grouped_tv_plm(y ~ 1, data = tv_data, n_periods = n_periods, groups = tv_sim$groups, M = 20, verbose = FALSE)
+summary(tv_rough)
+```
+
+<img src="man/figures/README-smooth-off-1.png" alt="" width="80%" />
+
+``` r
+# With a smoothness penalty
+tv_smooth <- grouped_tv_plm(y ~ 1, data = tv_data, n_periods = n_periods, groups = tv_sim$groups, M = 20, lambda_smooth = 0.005, verbose = FALSE)
+summary(tv_smooth)
+```
+
+<img src="man/figures/README-smooth-on-1.png" alt="" width="80%" />
 
 ## References
 
