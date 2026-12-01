@@ -1,4 +1,9 @@
-# PAGFL 1.2.0 (development version)
+# PAGFL 1.2.1
+
+* Fixed undefined behaviour in the *ADMM* convergence check of `pagfl()` and `fuse_time()`.
+* Fixed undefined behaviour in the split-panel jackknife bias correction
+
+# PAGFL 1.2.0
 
 * Added an optional O'Sullivan smoothness penalty to `grouped_tv_plm()` and `fuse_time()` via the new `lambda_smooth` argument. The penalty shrinks the coefficient functions towards linear functions of time as `lambda_smooth` grows. The returned objects additionally report group-specific effective degrees of freedom (`edf`).
 * Added `global_coef` and `ind_coef` to `fuse_time()`, `pagfl()`, `grouped_plm()` and `grouped_tv_plm()`, declaring explanatory variables whose coefficient is common or individual to all cross-sectional units instead of group-specific. In `pagfl()` and `grouped_plm()`, `global_coef` requires `method = "PLS"`.

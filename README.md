@@ -31,7 +31,7 @@ The examples below show how to use both methods.
 
 ## Installation
 
-Install the development version (1.2.0) from
+Stay up to date with the development version from
 [GitHub](https://github.com/):
 
 ``` r
@@ -40,7 +40,7 @@ devtools::install_github("Paul-Haimerl/PAGFL")
 library(PAGFL)
 ```
 
-The stable version (1.1.4) is available on CRAN:
+The stable version (1.2.0) is available on CRAN:
 
 ``` r
 install.packages("PAGFL")

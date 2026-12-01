@@ -1483,7 +1483,7 @@ AlgoResult pagfl_algo(arma::vec &y, arma::vec &y_tilde, arma::mat &X, arma::mat 
     arma::vec resid, v_new, beta;
     double resid_norm;
     bool convergence_ind;
-    unsigned int progress_increment, convergence_perc_out, convergence_perc;
+    unsigned int progress_increment, convergence_perc_out;
     std::unique_ptr<RcppThread::ProgressBar> progress_bar;
     if (verbose) {
         progress_bar.reset(new RcppThread::ProgressBar(10000, 1));
@@ -1505,11 +1505,10 @@ AlgoResult pagfl_algo(arma::vec &y, arma::vec &y_tilde, arma::mat &X, arma::mat 
         v_new = v_old + varrho * resid;
         // Check for convergence (step 2d)
         resid_norm = arma::norm(resid, "fro");
-        convergence_perc = tol_convergence / resid_norm;
         if (verbose)
         {
-          convergence_perc_out = std::floor(convergence_perc * 10000);
-          convergence_perc_out = (convergence_perc_out > 10000) ? 10000 : convergence_perc_out;
+          // No double-to-integer cast: tol / resid_norm is inf when resid_norm == 0
+          convergence_perc_out = (resid_norm <= tol_convergence) ? 10000 : 0;
 
           if (convergence_perc_out > convergence_perc_out_old)
           {
@@ -2986,7 +2985,11 @@ SpjGlobalResult spjCorrecGlobal(const arma::mat &alpha_full, const arma::vec &th
         alpha_cube.slice(h - 1) = getAlphaGlobal(X_h, y_h, N, i_index_half, p, groups_hat,
                                                  TRUE, parallel, arma::mat(), gc_h, ic_h,
                                                  theta_h, &psi_h);
-        theta_mat.col(h - 1) = theta_h;
+        // .col() of an empty matrix binds a null reference (UB), so skip when q == 0
+        if (q > 0)
+        {
+            theta_mat.col(h - 1) = theta_h;
+        }
         if (r > 0)
         {
             psi_cube.slice(h - 1) = psi_h;
@@ -3271,7 +3274,7 @@ AlgoResult fuse_time_algo(arma::vec &y_tilde, arma::mat &Z_tilde, arma::vec &inv
     arma::vec resid, v_new, pi;
     double resid_norm;
     bool convergence_ind;
-    unsigned int progress_increment, convergence_perc_out, convergence_perc;
+    unsigned int progress_increment, convergence_perc_out;
     std::unique_ptr<RcppThread::ProgressBar> progress_bar;
     if (verbose) {
         progress_bar.reset(new RcppThread::ProgressBar(10000, 1));
@@ -3297,23 +3300,7 @@ AlgoResult fuse_time_algo(arma::vec &y_tilde, arma::mat &Z_tilde, arma::vec &inv
         v_new = v_old + varrho * resid;
         // Check for convergence (step 2d)
         resid_norm = arma::norm(resid, "fro");
-        convergence_perc = tol_convergence / resid_norm;
 
-        // if (verbose)
-        // {
-        //   convergence_perc_out = std::floor(convergence_perc * 10000);
-        //   convergence_perc_out = (convergence_perc_out > 10000) ? 10000 : convergence_perc_out;
-        //
-        //   if (convergence_perc_out > convergence_perc_out_old)
-        //   {
-        //     progress_increment = convergence_perc_out - convergence_perc_out_old;
-        //     for (unsigned int a = 0; a < progress_increment; a++)
-        //     {
-        //       progress_bar++;
-        //     }
-        //   }
-        //   convergence_perc_out_old = convergence_perc_out;
-        // }
         if (verbose)
         {
           // --- Log-scale progress (roughly linear for exponential convergence) ---

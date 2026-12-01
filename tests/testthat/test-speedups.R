@@ -105,6 +105,11 @@ test_that("direct Rcpp calls default to full lambda output", {
     expect_true(all(is.finite(zero$fitted)))
     expect_identical(zero$residuals, rep(0, nrow(panel)))
   }
+
+  # The same exactly zero ADMM residual in pagfl, including the verbose progress bar.
+  zero_static <- pagfl(y ~ x - 1, panel, index = c("i", "t"), lambda = 0.1,
+                       max_iter = 20, verbose = TRUE, parallel = FALSE)
+  expect_identical(zero_static$residuals, rep(0, nrow(panel)))
 })
 
 test_that("N=12 inner pair work agrees on one and two lambdas", {
