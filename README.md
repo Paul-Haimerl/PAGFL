@@ -40,7 +40,7 @@ devtools::install_github("Paul-Haimerl/PAGFL")
 library(PAGFL)
 ```
 
-The stable version (1.2.0) is available on CRAN:
+The stable version (1.2.1) is available on CRAN:
 
 ``` r
 install.packages("PAGFL")
